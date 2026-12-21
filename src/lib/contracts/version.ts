@@ -25,3 +25,16 @@ export const VersionSchema = z
   .strict();
 
 export type Version = z.infer<typeof VersionSchema>;
+
+export const VersionSummarySchema = z
+  .object({
+    id: z.string().uuid(),
+    number: z.number().int().positive(),
+    title: z.string().min(1).max(80),
+    summary: z.string().min(1).max(1000),
+    createdAt: z.string().datetime(),
+  })
+  .strict();
+
+export type VersionSummary = z.infer<typeof VersionSummarySchema>;
+
