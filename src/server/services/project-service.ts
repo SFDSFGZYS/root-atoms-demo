@@ -9,6 +9,7 @@ import {
   createProjectRepository,
   type ProjectRepository,
 } from "@/server/repositories/project-repository";
+import { createRunRepository } from "@/server/repositories/run-repository";
 
 export class ProjectService {
   constructor(private readonly repository: ProjectRepository) {}
@@ -30,6 +31,15 @@ export class ProjectService {
     return this.repository.create(visitorId, { name });
   }
 
+  async markInterruptedRuns(projectId: string): Promise<void> {
+    await createRunRepository().markInterrupted(projectId);
+  }
+  async assertProjectAccess(
+    visitorId: string,
+    projectId: string
+  ): Promise<void> {
+    await this.repository.findOwned(visitorId, projectId);
+  }
   getProject(
     visitorId: string,
     projectId: string
@@ -62,3 +72,6 @@ function deriveProjectName(prompt: string): string {
 }
 
 export const projectService = new ProjectService(createProjectRepository());
+
+
+

@@ -1,5 +1,6 @@
 import { AppError } from "@/lib/contracts/errors";
 import { getSupabaseAdmin } from "@/server/db/client";
+import { countToday } from "@/server/repositories/run-repository";
 
 export async function consumeVisitorQuota(
   visitorId: string,
@@ -23,18 +24,5 @@ export async function consumeVisitorQuota(
 }
 
 export async function countTodayRuns(): Promise<number> {
-  const client = getSupabaseAdmin();
-  const startOfUtcDay = new Date();
-  startOfUtcDay.setUTCHours(0, 0, 0, 0);
-
-  const { count, error } = await client
-    .from("runs")
-    .select("id", { count: "exact", head: true })
-    .gte("created_at", startOfUtcDay.toISOString());
-
-  if (error) {
-    throw new AppError("INTERNAL_ERROR", "无法读取全站生成次数", 500);
-  }
-
-  return count ?? 0;
+  return countToday();
 }

@@ -109,6 +109,7 @@ const { ensureVisitorIdMock, projectServiceMock } = vi.hoisted(() => ({
     getProject: vi.fn(),
     renameProject: vi.fn(),
     deleteProject: vi.fn(),
+    markInterruptedRuns: vi.fn(),
   },
 }));
 
@@ -271,6 +272,7 @@ describe("项目 Route Handler", () => {
     projectServiceMock.getProject.mockResolvedValue(detail);
     projectServiceMock.renameProject.mockResolvedValue(project);
     projectServiceMock.deleteProject.mockResolvedValue(undefined);
+    projectServiceMock.markInterruptedRuns.mockResolvedValue(undefined);
   });
 
   it("GET /api/projects 返回当前访客的项目摘要", async () => {
@@ -337,6 +339,7 @@ describe("项目 Route Handler", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(detail);
+    expect(projectServiceMock.markInterruptedRuns).toHaveBeenCalledWith(uuid);
     expect(projectServiceMock.getProject).toHaveBeenCalledWith("visitor-a", uuid);
   });
 
@@ -455,4 +458,5 @@ describe("HTTP 辅助函数", () => {
     consoleSpy.mockRestore();
   });
 });
+
 

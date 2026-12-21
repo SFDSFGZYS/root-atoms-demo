@@ -1,0 +1,172 @@
+import { AppError } from "@/lib/contracts/errors";
+import type { RunStreamEvent } from "@/lib/contracts/events";
+import type { Run } from "@/lib/contracts/run";
+import type {
+  GeneratedFiles,
+  Version,
+  VersionSummary,
+} from "@/lib/contracts/version";
+import type { AgentContext } from "@/server/agent/context";
+import { runArchitect } from "@/server/agent/architect";
+import { runEngineer } from "@/server/agent/engineer";
+import { runLead } from "@/server/agent/lead";
+import {
+  runPipeline,
+  type PipelineDependencies,
+} from "@/server/agent/pipeline";
+import { runReviewer } from "@/server/agent/reviewer";
+import { validateGeneratedFiles } from "@/server/agent/validate-output";
+import { createProjectRepository } from "@/server/repositories/project-repository";
+import { createRunRepository } from "@/server/repositories/run-repository";
+import { createVersionRepository } from "@/server/repositories/version-repository";
+import { ndjsonStream, toRunEventInput } from "./stream";
+
+export interface CreateRunInput {
+  visitorId: string;
+  projectId: string;
+  prompt: string;
+  baseVersionId: string | null;
+}
+
+export async function createRun(input: CreateRunInput): Promise<Run> {
+  const projectRepository = createProjectRepository();
+  const versionRepository = createVersionRepository();
+  const runRepository = createRunRepository();
+
+  await projectRepository.findOwned(input.visitorId, input.projectId);
+
+  if (input.baseVersionId) {
+    const baseVersion = await versionRepository.findById(
+      input.projectId,
+      input.baseVersionId
+    );
+
+    if (!baseVersion) {
+      throw new AppError("NOT_FOUND", "基准版本不存在", 404);
+    }
+  }
+
+  return runRepository.create({
+    projectId: input.projectId,
+    userMessage: input.prompt,
+    baseVersionId: input.baseVersionId,
+  });
+}
+
+export interface LoadAgentContextInput {
+  visitorId: string;
+  projectId: string;
+  prompt: string;
+  baseVersionId: string | null;
+}
+
+export async function loadAgentContext(
+  input: LoadAgentContextInput
+): Promise<AgentContext> {
+  const projectRepository = createProjectRepository();
+  const versionRepository = createVersionRepository();
+  const project = await projectRepository.findOwned(
+    input.visitorId,
+    input.projectId
+  );
+
+  let baseVersion: VersionSummary | null = null;
+  let baseFiles: GeneratedFiles | null = null;
+
+  if (input.baseVersionId) {
+    const version = await versionRepository.findById(
+      input.projectId,
+      input.baseVersionId
+    );
+
+    if (!version) {
+      throw new AppError("NOT_FOUND", "基准版本不存在", 404);
+    }
+
+    baseVersion = {
+      id: version.id,
+      number: version.number,
+      title: version.title,
+      summary: version.summary,
+      createdAt: version.createdAt,
+    };
+    baseFiles = version.files;
+  }
+
+  return {
+    projectName: project.name,
+    userMessage: input.prompt,
+    baseVersion,
+    baseFiles,
+  };
+}
+
+export function streamRun(
+  run: Run,
+  ctx: AgentContext
+): ReadableStream<Uint8Array> {
+  const runRepository = createRunRepository();
+  const versionRepository = createVersionRepository();
+  const deps: PipelineDependencies = {
+    lead: (context) => runLead(context),
+    architect: (context, brief) => runArchitect(context, brief),
+    engineer: (context, brief, plan, issues) =>
+      runEngineer(context, brief, plan, issues),
+    reviewer: (context, brief, plan, output) =>
+      runReviewer(context, brief, plan, output),
+    validate: validateGeneratedFiles,
+    versionRepo: versionRepository,
+    runRepo: runRepository,
+  };
+
+  return ndjsonStream(async (send) => {
+    const persistAndSend = async (event: RunStreamEvent) => {
+      const eventInput = toRunEventInput(run.id, event);
+
+      if (eventInput) {
+        try {
+          await runRepository.appendEvent(eventInput);
+        } catch (error) {
+          console.error("写入运行事件失败", error);
+        }
+      }
+
+      send(event);
+    };
+
+    await runPipeline({ run, ctx, send: persistAndSend }, deps);
+  });
+}
+
+export interface RestoreVersionInput {
+  visitorId: string;
+  projectId: string;
+  versionId: string;
+}
+
+export async function restoreVersion(
+  input: RestoreVersionInput
+): Promise<Version> {
+  const projectRepository = createProjectRepository();
+  const versionRepository = createVersionRepository();
+
+  await projectRepository.findOwned(input.visitorId, input.projectId);
+
+  const source = await versionRepository.findById(
+    input.projectId,
+    input.versionId
+  );
+
+  if (!source) {
+    throw new AppError("NOT_FOUND", "版本不存在", 404);
+  }
+
+  return versionRepository.createVersion({
+    projectId: input.projectId,
+    title: `回退到版本 ${source.number}`,
+    summary: `复制自版本 ${source.number}：${source.title}`,
+    parentVersionId: source.id,
+    files: source.files,
+    sourceRunId: null,
+  });
+}

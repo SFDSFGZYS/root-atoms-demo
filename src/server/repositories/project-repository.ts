@@ -4,16 +4,15 @@ import type {
   ProjectDetail,
   ProjectSummary,
 } from "@/lib/contracts/project";
-import type { Run, RunEvent, RunStatus } from "@/lib/contracts/run";
-import { GeneratedFilesSchema } from "@/lib/contracts/version";
-import type { GeneratedFiles, Version } from "@/lib/contracts/version";
+import type { RunEvent, RunStatus } from "@/lib/contracts/run";
 import { getSupabaseAdmin } from "@/server/db/client";
-import type {
-  ProjectRow,
-  RunEventRow,
-  RunRow,
-  VersionRow,
-} from "@/server/db/types";
+import type { RunEventRow } from "@/server/db/types";
+import {
+  mapProjectRow,
+  mapRunEventRow,
+  mapRunRow,
+  mapVersionRow,
+} from "./mappers";
 
 export interface CreateProjectInput {
   name: string;
@@ -40,66 +39,6 @@ export interface ProjectRepository {
 
 type DbClient = ReturnType<typeof getSupabaseAdmin>;
 
-function toProject(row: ProjectRow): Project {
-  return {
-    id: row.id,
-    name: row.name,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
-}
-
-function toVersion(row: VersionRow): Version {
-  const files = GeneratedFilesSchema.safeParse(row.files);
-
-  if (!files.success) {
-    throw new AppError("INTERNAL_ERROR", "版本文件结构异常", 500);
-  }
-
-  return {
-    id: row.id,
-    projectId: row.project_id,
-    number: row.number,
-    title: row.title,
-    summary: row.summary,
-    parentVersionId: row.parent_version_id,
-    files: files.data as GeneratedFiles,
-    sourceRunId: row.source_run_id,
-    createdAt: row.created_at,
-  };
-}
-
-function toRunEvent(row: RunEventRow): RunEvent {
-  return {
-    id: row.id,
-    runId: row.run_id,
-    sequence: row.sequence,
-    agent: row.agent,
-    type: row.type,
-    title: row.title,
-    detail: row.detail,
-    createdAt: row.created_at,
-  };
-}
-
-function toRun(row: RunRow, events: RunEvent[]): Run {
-  return {
-    id: row.id,
-    projectId: row.project_id,
-    userMessage: row.user_message,
-    baseVersionId: row.base_version_id,
-    status: row.status,
-    currentStage: row.current_stage,
-    errorCode: row.error_code,
-    errorMessage: row.error_message,
-    versionId: row.version_id,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-    completedAt: row.completed_at,
-    events,
-  };
-}
-
 async function getOwnedProject(
   client: DbClient,
   visitorId: string,
@@ -120,7 +59,7 @@ async function getOwnedProject(
     throw new AppError("NOT_FOUND", "项目不存在", 404);
   }
 
-  return toProject(data);
+  return mapProjectRow(data);
 }
 
 async function listByVisitor(
@@ -182,7 +121,7 @@ async function listByVisitor(
   }
 
   return projectRows.map((row) => ({
-    ...toProject(row),
+    ...mapProjectRow(row),
     latestVersion: latestVersions.get(row.id) ?? null,
     latestRunStatus: latestRuns.get(row.id) ?? null,
   }));
@@ -203,7 +142,7 @@ async function create(
     throw new AppError("INTERNAL_ERROR", "无法创建项目", 500);
   }
 
-  return toProject(data);
+  return mapProjectRow(data);
 }
 
 async function findOwned(
@@ -259,14 +198,14 @@ async function findDetail(
 
   for (const row of eventRows) {
     const events = eventsByRun.get(row.run_id) ?? [];
-    events.push(toRunEvent(row));
+    events.push(mapRunEventRow(row));
     eventsByRun.set(row.run_id, events);
   }
 
   return {
     project,
-    versions: (versionsResult.data ?? []).map(toVersion),
-    runs: runRows.map((row) => toRun(row, eventsByRun.get(row.id) ?? [])),
+    versions: (versionsResult.data ?? []).map(mapVersionRow),
+    runs: runRows.map((row) => mapRunRow(row, eventsByRun.get(row.id) ?? [])),
   };
 }
 
@@ -296,7 +235,7 @@ async function updateName(
     throw new AppError("NOT_FOUND", "项目不存在", 404);
   }
 
-  return toProject(data);
+  return mapProjectRow(data);
 }
 
 async function deleteProject(

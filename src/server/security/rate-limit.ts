@@ -4,6 +4,25 @@ import {
   countTodayRuns,
 } from "@/server/repositories/usage-repository";
 
+function readLimit(name: string, fallback: number): number {
+  const raw = process.env[name];
+
+  if (!raw) {
+    return fallback;
+  }
+
+  const value = Number(raw);
+  return Number.isFinite(value) && value >= 0 ? value : fallback;
+}
+
+export function getVisitorDailyLimit(): number {
+  return readLimit("VISITOR_DAILY_LIMIT", 20);
+}
+
+export function getGlobalDailyLimit(): number {
+  return readLimit("GLOBAL_DAILY_LIMIT", 200);
+}
+
 export async function consumeVisitorQuota(
   visitorId: string,
   limit: number

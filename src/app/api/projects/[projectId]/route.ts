@@ -15,6 +15,7 @@ export async function GET(
   try {
     const visitorId = await ensureVisitorId();
     const { projectId } = await params;
+    await projectService.markInterruptedRuns(projectId);
     const detail = await projectService.getProject(visitorId, projectId);
 
     return NextResponse.json(detail);
@@ -57,3 +58,4 @@ export async function DELETE(
     return errorResponse(error);
   }
 }
+
