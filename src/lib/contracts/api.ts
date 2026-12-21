@@ -17,3 +17,11 @@ export const CreateRunRequestSchema = z
   .strict();
 
 export type CreateRunRequest = z.infer<typeof CreateRunRequestSchema>;
+
+export const RenameProjectRequestSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+  })
+  .strict();
+
+export type RenameProjectRequest = z.infer<typeof RenameProjectRequestSchema>;
