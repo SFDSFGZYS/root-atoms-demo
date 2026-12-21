@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@theme {
+  --color-graphite-950: #121314;
+  --color-graphite-900: #191b1d;
+  --color-graphite-800: #232629;
+  --color-graphite-700: #33373b;
+  --color-graphite-600: #4a4f54;
+  --color-graphite-300: #9aa0a4;
+  --color-cream-100: #f2ede4;
+  --color-ember-500: #e8793a;
+  --color-mint-400: #6fd6b0;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  background: var(--color-graphite-950);
+  color: var(--color-cream-100);
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-ember-500) 45%, transparent);
+}
