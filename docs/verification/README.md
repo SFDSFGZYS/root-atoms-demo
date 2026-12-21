@@ -24,7 +24,8 @@
 | 任务 1：脚手架与工程基线 | lint、类型检查、测试、构建、占位页截图 | 通过 | [截图](screenshots/task-01-home-1280x800.png) |
 | 任务 2：共享契约与错误模型 | 契约测试、lint、类型检查 | 通过 | 24 个契约测试 |
 | 任务 3：数据库迁移与 Supabase 客户端 | 迁移结构测试、真实数据库冒烟、残留数据检查 | 通过 | 8 个测试；冒烟通过；残留 0 |
-| 任务 4：访客会话与限流 | 访客 hash、Cookie、额度测试、lint、类型检查 | 通过 | 13 个测试；Cookie/接口截图待任务 5 补充 |
+| 任务 4：访客会话与限流 | 访客 hash、Cookie、额度测试、lint、类型检查 | 通过 | 13 个测试；Cookie/接口截图已在任务 5 补充 |
+| 任务 5：项目 API | 访客隔离、服务、Route Handler、真实 API 截图、Cookie 属性检查 | 通过 | [健康检查](screenshots/task-05-health.png)、[空项目列表](screenshots/task-05-projects-empty.png)、[项目列表](screenshots/task-05-projects-list.png)、[项目详情](screenshots/task-05-project-detail.png)、[访客隔离 404](screenshots/task-05-project-isolation-404.png) |
 
 ## 任务 1：脚手架与工程基线
 
@@ -67,8 +68,47 @@
 - `pnpm lint`：通过
 - `pnpm typecheck`：通过
 - `pnpm build`：通过
-- 待补充：任务 5 的 `/api/projects` 完成后，补充浏览器 Cookie 和接口响应截图
+- 已补充：任务 5 已验证 Cookie 属性和项目接口截图
 
+## 任务 5：项目 API
+
+- 访客隔离测试：通过
+  - 访客不能读取其他访客的项目
+  - 访客不能读取其他访客的项目详情
+  - 访客不能重命名或删除其他访客的项目
+- 服务测试：通过
+  - 创建项目时从首条需求提取名称
+  - 传入名称时优先使用传入名称
+  - 重命名时去除首尾空白
+- Route Handler 测试：通过
+  - `GET /api/projects`
+  - `POST /api/projects`
+  - `GET /api/projects/:projectId`
+  - `PATCH /api/projects/:projectId`
+  - `DELETE /api/projects/:projectId`
+- 完整测试：6 个测试文件、69 个测试通过
+- `pnpm lint`：通过
+- `pnpm typecheck`：通过
+- `pnpm build`：通过，API 路由为动态路由
+- 真实接口验证：
+  - `GET /api/health` 返回 `{"ok":true}`
+  - `GET /api/projects` 返回 `{"projects":[]}`
+  - `POST /api/projects` 返回 `201`，项目名从首条需求提取
+  - `GET /api/projects/:projectId` 返回 `{"project":...,"versions":[],"runs":[]}`
+  - `DELETE /api/projects/:projectId` 返回 `204`
+  - 测试项目和测试访客均已清理
+- 真实访客隔离验证：
+  - 访客 A 创建项目返回 `201`，列表包含该项目
+  - 访客 B 项目列表数量为 `0`
+  - 访客 B 读取详情、重命名、删除均返回 `404 NOT_FOUND`
+  - 访客 A 删除项目返回 `204`，两个测试访客均已清理
+- Cookie 属性：
+  - 名称：`mica_visitor`
+  - `HttpOnly: true`
+  - `Secure: true`（生产服务器）
+  - `SameSite: Lax`
+  - `Path: /`
+  - 有效期：一年
 ## 后续约定
 
 从任务 5 开始，每个任务结束后补充：
@@ -77,3 +117,7 @@
 - 数据库或接口验证结果
 - 有界面时提供 `1280x800` 截图；布局任务额外提供 `1440x900` 截图
 - 截图路径和文件名写入本文件
+
+
+
+
