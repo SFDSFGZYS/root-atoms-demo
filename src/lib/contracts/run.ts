@@ -29,6 +29,8 @@ export const RunEventAgentSchema = z.enum([
   "system",
 ]);
 
+export type RunEventAgent = z.infer<typeof RunEventAgentSchema>;
+
 export const RunEventTypeSchema = z.enum([
   "stage_started",
   "stage_completed",
@@ -36,6 +38,8 @@ export const RunEventTypeSchema = z.enum([
   "message",
   "error",
 ]);
+
+export type RunEventType = z.infer<typeof RunEventTypeSchema>;
 
 export const RunEventSchema = z
   .object({
@@ -71,3 +75,4 @@ export const RunSchema = z
   .strict();
 
 export type Run = z.infer<typeof RunSchema>;
+
