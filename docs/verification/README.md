@@ -28,6 +28,7 @@
 | 任务 5：项目 API | 访客隔离、服务、Route Handler、真实 API 截图、Cookie 属性检查 | 通过 | [健康检查](screenshots/task-05-health.png)、[空项目列表](screenshots/task-05-projects-empty.png)、[项目列表](screenshots/task-05-projects-list.png)、[项目详情](screenshots/task-05-project-detail.png)、[访客隔离 404](screenshots/task-05-project-isolation-404.png) |
 | 任务 6：DeepSeek 客户端与 JSON 解析 | 模拟 fetch、JSON 解析、超时与重试测试 | 通过 | 14 个测试；覆盖非法 JSON、超时、500 重试和网络错误 |
 | 任务 7：Agent 阶段与提示词 | 四阶段 schema、提示词、模拟 chat 测试 | 通过 | 11 个测试；覆盖 Lead、Architect、Engineer、Reviewer |
+| 任务 8：生成物校验与预览组装 | 校验器、预览组装、沙箱常量测试 | 通过 | 18 个测试；覆盖外部资源、语法错误、大小限制和 CSP |
 
 ## 任务 1：脚手架与工程基线
 
@@ -154,6 +155,28 @@
 - `pnpm typecheck`：通过
 - `pnpm build`：通过
 - 说明：本任务使用模拟 chat 函数，不调用真实模型；真实模型冒烟在任务 11 执行
+## 任务 8：生成物校验与预览组装
+
+- 校验器测试：通过
+  - 接受合法文件
+  - 拒绝外部脚本、样式和图片
+  - 拒绝 JavaScript 语法错误
+  - 拒绝 CSS `@import` 和外部 `url(...)`
+  - 拒绝 `fetch`、`WebSocket`、动态 `import` 等网络调用
+  - 拒绝 `</script>` 和 `</style>` 截断风险
+  - 拒绝单文件超过 60KB 和总大小超过 120KB
+  - 允许普通文本链接和 data 图片
+- 预览组装测试：通过
+  - 内联 CSS 和 JS
+  - 注入 CSP
+  - 移除外部 `<link>` 和 `<script src>`
+  - 保留页面文本
+  - 不安全关闭标签抛出 `PREVIEW_ASSEMBLY_FAILED`
+- 沙箱常量：`allow-scripts allow-forms`，不包含 `allow-same-origin`、`allow-top-navigation`、`allow-popups`
+- 完整测试：15 个测试文件、112 个测试通过
+- `pnpm lint`：通过
+- `pnpm typecheck`：通过
+- `pnpm build`：通过
 ## 后续约定
 
 从任务 5 开始，每个任务结束后补充：
@@ -162,6 +185,7 @@
 - 数据库或接口验证结果
 - 有界面时提供 `1280x800` 截图；布局任务额外提供 `1440x900` 截图
 - 截图路径和文件名写入本文件
+
 
 
 
