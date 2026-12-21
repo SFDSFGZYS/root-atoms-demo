@@ -26,6 +26,7 @@
 | 任务 3：数据库迁移与 Supabase 客户端 | 迁移结构测试、真实数据库冒烟、残留数据检查 | 通过 | 8 个测试；冒烟通过；残留 0 |
 | 任务 4：访客会话与限流 | 访客 hash、Cookie、额度测试、lint、类型检查 | 通过 | 13 个测试；Cookie/接口截图已在任务 5 补充 |
 | 任务 5：项目 API | 访客隔离、服务、Route Handler、真实 API 截图、Cookie 属性检查 | 通过 | [健康检查](screenshots/task-05-health.png)、[空项目列表](screenshots/task-05-projects-empty.png)、[项目列表](screenshots/task-05-projects-list.png)、[项目详情](screenshots/task-05-project-detail.png)、[访客隔离 404](screenshots/task-05-project-isolation-404.png) |
+| 任务 6：DeepSeek 客户端与 JSON 解析 | 模拟 fetch、JSON 解析、超时与重试测试 | 通过 | 14 个测试；覆盖非法 JSON、超时、500 重试和网络错误 |
 
 ## 任务 1：脚手架与工程基线
 
@@ -109,6 +110,27 @@
   - `SameSite: Lax`
   - `Path: /`
   - 有效期：一年
+## 任务 6：DeepSeek 客户端与 JSON 解析
+
+- JSON 解析测试：通过
+  - 带代码围栏的 JSON
+  - 普通 JSON
+  - 大写 `JSON` 围栏
+  - 非 JSON 文本抛出 `INVALID_MODEL_OUTPUT`
+- DeepSeek 客户端测试：通过
+  - 合法 JSON 返回并通过 schema 校验
+  - 第一次 500、第二次成功时重试一次
+  - 两次 500 后抛出 `MODEL_UNAVAILABLE`
+  - 非法 JSON 抛出 `INVALID_MODEL_OUTPUT`
+  - schema 不匹配抛出 `INVALID_MODEL_OUTPUT`
+  - 超时抛出 `MODEL_TIMEOUT`，不重试
+  - 网络错误重试一次后成功
+  - 不可重试的 400 直接抛出 `MODEL_UNAVAILABLE`
+- 完整测试：8 个测试文件、83 个测试通过
+- `pnpm lint`：通过
+- `pnpm typecheck`：通过
+- `pnpm build`：通过
+- 说明：本任务使用模拟 `fetch`，不调用真实模型；真实模型冒烟在任务 11 执行
 ## 后续约定
 
 从任务 5 开始，每个任务结束后补充：
@@ -117,6 +139,7 @@
 - 数据库或接口验证结果
 - 有界面时提供 `1280x800` 截图；布局任务额外提供 `1440x900` 截图
 - 截图路径和文件名写入本文件
+
 
 
 
