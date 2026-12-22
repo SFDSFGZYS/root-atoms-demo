@@ -152,4 +152,38 @@ describe("工作台即时反馈", () => {
     expect(screen.getByRole("button", { name: "停止生成" })).toBeVisible();
     expect(screen.getByRole("button", { name: "提交需求" })).toBeDisabled();
   });
+
+  it("初始示例只展示可离线运行的记账和小游戏", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        const url = String(input);
+
+        if (url === "/api/projects") {
+          return jsonResponse({ projects: [] });
+        }
+
+        return Promise.reject(new Error(`未预期请求：${url}`));
+      })
+    );
+
+    const { default: Home } = await import("@/app/page");
+    render(<Home />);
+
+    await screen.findByText("还没有项目。输入一个想法开始构建。");
+
+    expect(
+      screen.queryByRole("button", { name: /旅行规划系统/ })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "做一个可以记录收支、分类筛选并查看月度汇总的记账系统。",
+      })
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", {
+        name: "做一个可以移动、碰撞和计分的休闲小游戏。",
+      })
+    ).toBeVisible();
+  });
 });

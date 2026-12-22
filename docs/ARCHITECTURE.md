@@ -330,7 +330,7 @@ server/preview -> lib/contracts
   "taskType": "create",
   "brief": "构建一个……",
   "acceptanceCriteria": ["可以……", "……"],
-  "versionTitle": "旅行规划系统"
+  "versionTitle": "记账系统"
 }
 ```
 

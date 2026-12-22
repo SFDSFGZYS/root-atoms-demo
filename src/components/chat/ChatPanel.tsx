@@ -13,7 +13,6 @@ import { AgentMessage } from "@/components/chat/AgentMessage";
 import { statusLabel } from "@/lib/client/format";
 
 const examples = [
-  "做一个可以搜索目的地、查看天气并规划多日路线的旅行规划系统。",
   "做一个可以记录收支、分类筛选并查看月度汇总的记账系统。",
   "做一个可以移动、碰撞和计分的休闲小游戏。",
 ];
