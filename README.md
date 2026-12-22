@@ -175,6 +175,6 @@ pnpm llm:smoke
 ## 已知限制与下一步
 
 - EdgeOne Makers 和 Vercel 的实际部署尚未执行，需要按 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) 配置环境变量后验证 NDJSON 流和 90 秒超时。
-- 真实模型输出存在偶发性，尚未向界面输出可见文本时对非法 JSON 或 schema 不匹配重试一次；已输出文本后不再重试，避免重复展示；持续失败会返回 `INVALID_MODEL_OUTPUT`，不会保存半成品版本。
+- 真实模型输出存在偶发性，对非法 JSON 或 schema 不匹配最多重试一次；重试前会清空已展示的临时文本并重新输出；持续失败会返回 `INVALID_MODEL_OUTPUT`，不会保存半成品版本。
 - 运行队列、停止后继续、预览错误 Resolve、版本差异视图和受控工具桥接属于后续优先级。
 - 生成应用数据目前保存在浏览器本地，不写入宿主数据库。

@@ -33,6 +33,7 @@
 | 任务 10：桌面工作台 UI | NDJSON、组件、布局、真实浏览器截图 | 通过 | [空状态](screenshots/task-10-workbench-empty-1280x800.png)、[预览](screenshots/task-10-workbench-preview-1280x800.png)、[源码](screenshots/task-10-workbench-source-1280x800.png)、[1440×900](screenshots/task-10-workbench-1440x900.png) |
 | 任务 11：端到端验证与交付文档 | 真实模型端到端、数据库与模型冒烟、完整质量门禁 | 通过 | [端到端最终截图](screenshots/task-11-e2e-final-1280x800.png)；2 个 E2E 测试通过；137 个单元测试通过 |
 | 后续增强：模型 token 流式反馈 | DeepSeek SSE、阶段文本提取、NDJSON delta、客户端累积、真实模型和浏览器验证 | 通过 | 392 个 delta；21 个测试文件、159 个测试；[流式截图](screenshots/streaming-delta-1280x800.png) |
+| 后续增强：即时反馈与首包提速 | 项目切换 loading、提交即反馈、事件并发持久化、图标放大、模型重试 reset | 通过 | 首个模型增量约 3.0 秒；[切换加载](screenshots/responsive-project-loading-1280x800.png)、[提交即反馈](screenshots/responsive-submit-pending-1280x800.png) |
 
 ## 任务 1：脚手架与工程基线
 
@@ -306,6 +307,36 @@
   - 提交需求后界面出现正在输出的部分文本；
   - [流式响应截图](screenshots/streaming-delta-1280x800.png)；
   - 控制台错误为 0。
+
+## 2026-12-22 后续优化：即时反馈与首包提速
+
+- 项目切换：
+  - 点击项目后立即更新侧栏选中态和移动端摘要，清空旧项目详情；
+  - 对话区与工作区立即显示“正在加载项目内容…”；
+  - [项目切换加载态截图](screenshots/responsive-project-loading-1280x800.png)。
+- 提交需求：
+  - 点击提交后立即显示用户消息、“本次运行”和运行中状态；
+  - 新项目不再等待项目列表刷新和项目详情预加载才开始创建运行；
+  - 创建项目后通过并发刷新项目列表与详情收敛摘要；
+  - [提交即反馈截图](screenshots/responsive-submit-pending-1280x800.png)。
+- 服务端首包优化：
+  - 移除运行路由中重复的项目归属与基准版本查询，项目归属和版本只加载一次；
+  - 基准版本与项目查询并发执行；
+  - 持久事件先立即发送，再按预分配序号并发写入 `run_events`；
+  - 流关闭前等待持久化完成，避免数据库写入阻塞阶段和文本输出；
+  - 实测优化前首个模型增量约 9.4 秒，优化后约 3.0 秒；最后事件后约 0.36 秒关闭流。
+- 模型重试：
+  - 非法 JSON 或 schema 不匹配最多重试一次；
+  - 重试前发送 `delta.reset: true` 清空临时文本，避免重复展示。
+- 图标按钮：
+  - 停止生成和提交需求按钮为 `36×36`，图标为 `18px`；
+  - 保留 `title` 悬停文案与 `aria-label`。
+- 质量门禁：
+  - `pnpm lint`：通过；
+  - `pnpm typecheck`：通过；
+  - `pnpm test`：23 个测试文件、165 个测试通过；
+  - `pnpm build`：通过；
+  - `pnpm test:e2e`：2 个端到端测试通过（约 2 分钟）。
 ## 后续约定
 
 从任务 5 开始，每个任务结束后补充：
