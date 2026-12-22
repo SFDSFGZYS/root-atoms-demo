@@ -12,6 +12,7 @@ export async function runArchitect(
   brief: LeadOutput,
   chat: ChatJsonFn = chatJson,
   onDelta?: (delta: string) => void,
+  onReset?: () => void,
   signal?: AbortSignal
 ): Promise<ArchitectOutput> {
   return chat(
@@ -22,6 +23,7 @@ export async function runArchitect(
       stage: "architect",
       streamField: "approach",
       onDelta,
+      onReset,
       signal,
     },
     ArchitectOutputSchema

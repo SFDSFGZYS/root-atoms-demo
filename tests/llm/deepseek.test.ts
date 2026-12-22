@@ -237,21 +237,25 @@ describe("chatJson", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("已经输出可见文本后不再重试，避免重复展示", async () => {
+  it("已经输出可见文本后先 reset 再重试一次", async () => {
     const onDelta = vi.fn();
+    const onReset = vi.fn();
     const brokenContent = '{"ok":true,"text":"已显示内容"';
     const fetchMock = vi
       .fn()
-      .mockResolvedValue(sseResponse(brokenContent));
+      .mockResolvedValueOnce(sseResponse(brokenContent))
+      .mockResolvedValueOnce(sseResponse('{"ok":true,"text":"重试成功"}'));
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(
-      chatJson({ ...input, streamField: "text", onDelta }, textSchema)
-    ).rejects.toMatchObject({
-      code: "INVALID_MODEL_OUTPUT",
-    });
+      chatJson(
+        { ...input, streamField: "text", onDelta, onReset },
+        textSchema
+      )
+    ).resolves.toEqual({ ok: true, text: "重试成功" });
     expect(onDelta).toHaveBeenCalled();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onReset).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("schema 不匹配时抛出 INVALID_MODEL_OUTPUT", async () => {

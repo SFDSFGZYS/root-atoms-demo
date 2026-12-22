@@ -7,6 +7,7 @@ export async function runLead(
   ctx: AgentContext,
   chat: ChatJsonFn = chatJson,
   onDelta?: (delta: string) => void,
+  onReset?: () => void,
   signal?: AbortSignal
 ): Promise<LeadOutput> {
   return chat(
@@ -17,6 +18,7 @@ export async function runLead(
       stage: "lead",
       streamField: "brief",
       onDelta,
+      onReset,
       signal,
     },
     LeadOutputSchema

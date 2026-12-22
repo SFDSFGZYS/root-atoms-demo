@@ -12,6 +12,7 @@ export interface ChatJsonInput {
   signal?: AbortSignal;
   streamField?: string;
   onDelta?: (delta: string) => void;
+  onReset?: () => void;
 }
 
 interface StreamContentResult {
@@ -256,11 +257,11 @@ export async function chatJson<T>(
         }
 
         if (error instanceof AppError) {
-          if (
-            error.code === "INVALID_MODEL_OUTPUT" &&
-            attempt === 0 &&
-            !emittedVisible
-          ) {
+          if (error.code === "INVALID_MODEL_OUTPUT" && attempt === 0) {
+            if (emittedVisible) {
+              input.onReset?.();
+            }
+
             await delay(retryDelay);
             continue;
           }
@@ -268,7 +269,11 @@ export async function chatJson<T>(
           throw error;
         }
 
-        if (attempt === 0 && !emittedVisible) {
+        if (attempt === 0) {
+          if (emittedVisible) {
+            input.onReset?.();
+          }
+
           await delay(retryDelay);
           continue;
         }

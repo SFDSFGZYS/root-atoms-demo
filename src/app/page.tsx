@@ -1,7 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Copy, Monitor, RefreshCw, Smartphone, Tablet } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import {
+  Copy,
+  Loader2,
+  Monitor,
+  RefreshCw,
+  Smartphone,
+  Tablet,
+} from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { ProjectSidebar } from "@/components/projects/ProjectSidebar";
 import { ChatPanel } from "@/components/chat/ChatPanel";
@@ -26,6 +33,9 @@ export default function Home() {
   const [previewKey, setPreviewKey] = useState(0);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [composerFocus, setComposerFocus] = useState(0);
+  const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
+  const pendingSubmitRef = useRef<number | null>(null);
+  const submitTokenRef = useRef(0);
 
   const selectedVersion =
     project.detail?.versions.find(
@@ -34,6 +44,13 @@ export default function Home() {
     project.detail?.versions[0] ??
     null;
   const files = selectedVersion?.files ?? null;
+  const selectedProject =
+    project.projects.find((item) => item.id === project.selectedProjectId) ??
+    null;
+  const selectedProjectName =
+    project.detail?.project.name ?? selectedProject?.name ?? null;
+  const livePrompt = run.currentPrompt ?? pendingPrompt;
+  const isBusy = run.isRunning || pendingPrompt !== null;
 
   const liveStage = useMemo(() => {
     for (let index = run.events.length - 1; index >= 0; index -= 1) {
@@ -51,9 +68,16 @@ export default function Home() {
     return null;
   }, [run.events]);
 
+  const cancelPendingSubmit = () => {
+    submitTokenRef.current += 1;
+    pendingSubmitRef.current = null;
+    setPendingPrompt(null);
+  };
+
   const handleSelectProject = (projectId: string) => {
     run.stop();
     run.reset();
+    cancelPendingSubmit();
     void project.selectProject(projectId);
     setTab("preview");
     setPreviewError(null);
@@ -62,6 +86,7 @@ export default function Home() {
   const handleNewProject = () => {
     run.stop();
     run.reset();
+    cancelPendingSubmit();
     project.clearSelection();
     setTab("preview");
     setPreviewError(null);
@@ -69,29 +94,71 @@ export default function Home() {
   };
 
   const handleSubmit = async (prompt: string) => {
+    if (pendingSubmitRef.current !== null) {
+      return;
+    }
+
+    const token = submitTokenRef.current + 1;
+    submitTokenRef.current = token;
+    pendingSubmitRef.current = token;
+    run.reset();
+    setPendingPrompt(prompt);
+    setTab("preview");
+    setPreviewError(null);
+
     try {
       if (!project.selectedProjectId) {
         const created = await project.createProject(prompt);
+
+        if (submitTokenRef.current !== token) {
+          return;
+        }
+
         await run.submit({
           projectId: created.id,
           prompt,
           baseVersionId: null,
-          onSettled: () => project.selectProject(created.id),
+          onSettled: async () => {
+            await Promise.allSettled([
+              project.refreshProjects(),
+              project.selectProject(created.id),
+            ]);
+          },
         });
       } else {
+        const projectId = project.selectedProjectId;
+        const baseVersionId = project.selectedVersionId;
+
         await run.submit({
-          projectId: project.selectedProjectId,
+          projectId,
           prompt,
-          baseVersionId: project.selectedVersionId,
-          onSettled: () => project.refreshDetail(),
+          baseVersionId,
+          onSettled: async () => {
+            await Promise.allSettled([
+              project.refreshProjects(),
+              project.refreshDetail(),
+            ]);
+          },
         });
       }
     } catch {
       // useProject 已记录错误，ChatPanel 会显示。
+    } finally {
+      if (pendingSubmitRef.current === token) {
+        pendingSubmitRef.current = null;
+        setPendingPrompt(null);
+      }
     }
   };
 
   const handleStop = () => {
+    const hasPendingSubmit = pendingSubmitRef.current !== null;
+    cancelPendingSubmit();
+
+    if (hasPendingSubmit && !run.isRunning) {
+      return;
+    }
+
     run.stop();
     void project.refreshDetail();
   };
@@ -141,6 +208,7 @@ export default function Home() {
 
     try {
       run.stop();
+      cancelPendingSubmit();
       await project.deleteProject(projectId);
       run.reset();
     } catch {
@@ -175,11 +243,13 @@ export default function Home() {
     <ChatPanel
       project={project.detail}
       loading={project.loading}
+      detailLoading={project.detailLoading}
+      projectName={selectedProjectName}
       selectedVersionId={project.selectedVersionId}
-      livePrompt={run.currentPrompt}
+      livePrompt={livePrompt}
       liveEvents={run.events}
       streaming={run.streaming}
-      isRunning={run.isRunning}
+      isRunning={isBusy}
       error={run.error ?? project.error}
       focusSignal={composerFocus}
       onSubmit={(prompt) => void handleSubmit(prompt)}
@@ -256,12 +326,20 @@ export default function Home() {
         </div>
       </div>
       <div className="min-h-0 flex-1">
-        {tab === "preview" ? (
+        {project.detailLoading ? (
+          <div
+            role="status"
+            className="flex h-full flex-col items-center justify-center gap-2 bg-graphite-950 text-graphite-300"
+          >
+            <Loader2 size={22} className="animate-spin text-ember-500" />
+            <p className="text-xs">正在加载项目内容…</p>
+          </div>
+        ) : tab === "preview" ? (
           <PreviewPane
             files={files}
             device={device}
             refreshKey={previewKey}
-            running={run.isRunning}
+            running={isBusy}
             stage={liveStage}
             onErrorChange={setPreviewError}
           />

@@ -293,4 +293,32 @@ describe("runPipeline", () => {
       })
     );
   });
+
+  it("模型重试 reset 回调发送 delta reset 事件", async () => {
+    const lead = vi.fn(
+      async (
+        _ctx: unknown,
+        onDelta?: (content: string) => void,
+        onReset?: () => void
+      ) => {
+        onDelta?.("重试前的文本");
+        onReset?.();
+        onDelta?.("重试后的文本");
+        return validLead;
+      }
+    );
+    const deps = makeFakeDeps({ lead });
+    const send = vi.fn().mockResolvedValue(undefined);
+
+    const result = await runPipeline(makeInput(send), deps);
+
+    expect(result.status).toBe("completed");
+    expect(send).toHaveBeenCalledWith({
+      type: "delta",
+      agent: "lead",
+      stage: "lead",
+      content: "",
+      reset: true,
+    });
+  });
 });

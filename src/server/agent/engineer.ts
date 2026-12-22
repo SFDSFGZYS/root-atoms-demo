@@ -16,6 +16,7 @@ export async function runEngineer(
   repairIssues: ReviewIssue[] = [],
   chat: ChatJsonFn = chatJson,
   onDelta?: (delta: string) => void,
+  onReset?: () => void,
   signal?: AbortSignal
 ): Promise<EngineerOutput> {
   return chat(
@@ -26,6 +27,7 @@ export async function runEngineer(
       stage: "engineer",
       streamField: "changeSummary",
       onDelta,
+      onReset,
       signal,
     },
     EngineerOutputSchema

@@ -7,7 +7,6 @@ import {
   getVisitorDailyLimit,
 } from "@/server/security/rate-limit";
 import { ensureVisitorId } from "@/server/security/visitor-session";
-import { projectService } from "@/server/services/project-service";
 import {
   createRun,
   loadAgentContext,
@@ -28,18 +27,18 @@ export async function POST(
     const { projectId } = await params;
     const input = await parseJsonBody(request, CreateRunRequestSchema);
 
-    await projectService.assertProjectAccess(visitorId, projectId);
-    await assertGlobalQuota(getGlobalDailyLimit());
-    await consumeVisitorQuota(visitorId, getVisitorDailyLimit());
-
-    const run = await createRun({
+    // loadAgentContext 同时校验项目归属和基准版本，后续不再重复查询。
+    const ctx = await loadAgentContext({
       visitorId,
       projectId,
       prompt: input.prompt,
       baseVersionId: input.baseVersionId,
     });
-    const ctx = await loadAgentContext({
-      visitorId,
+
+    await assertGlobalQuota(getGlobalDailyLimit());
+    await consumeVisitorQuota(visitorId, getVisitorDailyLimit());
+
+    const run = await createRun({
       projectId,
       prompt: input.prompt,
       baseVersionId: input.baseVersionId,

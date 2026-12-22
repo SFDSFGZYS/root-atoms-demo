@@ -73,21 +73,21 @@ export function Composer({
               variant="secondary"
               aria-label="停止生成"
               title="停止生成"
-              className="h-8 w-8 px-0 py-0"
+              className="h-9 w-9 px-0 py-0"
               onClick={onStop}
             >
-              <Square size={13} />
+              <Square size={18} />
             </Button>
           ) : null}
           <Button
             variant="primary"
             aria-label="提交需求"
             title="提交需求"
-            className="h-8 w-8 px-0 py-0"
+            className="h-9 w-9 px-0 py-0"
             disabled={!canSubmit}
             onClick={onSubmit}
           >
-            <Send size={13} />
+            <Send size={18} />
           </Button>
         </div>
       </div>

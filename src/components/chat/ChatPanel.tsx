@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, Loader2 } from "lucide-react";
 import type { RunStreamEvent } from "@/lib/contracts/events";
 import type { ProjectDetail } from "@/lib/contracts/project";
 import type { RunEvent, RunStatus } from "@/lib/contracts/run";
@@ -79,6 +79,8 @@ function messageContent(event: RunEvent): string {
 export function ChatPanel({
   project,
   loading,
+  detailLoading = false,
+  projectName,
   selectedVersionId,
   livePrompt,
   liveEvents,
@@ -94,6 +96,8 @@ export function ChatPanel({
 }: {
   project: ProjectDetail | null;
   loading: boolean;
+  detailLoading?: boolean;
+  projectName?: string | null;
   selectedVersionId: string | null;
   livePrompt: string | null;
   liveEvents: RunStreamEvent[];
@@ -124,7 +128,7 @@ export function ChatPanel({
   const streamingEntries = Object.entries(streaming).filter(
     ([, content]) => content.length > 0
   );
-  const projectName = project?.project.name ?? "新项目";
+  const displayProjectName = project?.project.name ?? projectName ?? "新项目";
   const versionLabel = selectedVersion
     ? `当前版本：版本 ${selectedVersion.number} · ${selectedVersion.title}`
     : "尚未选择版本";
@@ -157,9 +161,9 @@ export function ChatPanel({
       <header className="border-b border-graphite-800 px-4 py-3">
         <p
           className="truncate text-sm font-semibold text-cream-100"
-          title={projectName}
+          title={displayProjectName}
         >
-          {projectName}
+          {displayProjectName}
         </p>
         <p
           className="mt-0.5 truncate text-[11px] text-graphite-300"
@@ -170,6 +174,16 @@ export function ChatPanel({
       </header>
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+        {detailLoading ? (
+          <div
+            role="status"
+            className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-graphite-700 py-12 text-xs text-graphite-300"
+          >
+            <Loader2 size={18} className="animate-spin text-ember-500" />
+            <span>正在加载项目内容…</span>
+          </div>
+        ) : null}
+
         {error && !livePrompt ? (
           <div className="flex items-start gap-2 rounded-md border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-red-200">
             <CircleAlert size={14} className="mt-0.5 shrink-0" />
@@ -177,7 +191,7 @@ export function ChatPanel({
           </div>
         ) : null}
 
-        {!project && !livePrompt && !isRunning ? (
+        {!project && !detailLoading && !livePrompt && !isRunning ? (
           <div className="rounded-md border border-dashed border-graphite-700 p-4">
             <p className="text-sm font-medium text-cream-100">
               从一个想法开始
@@ -290,7 +304,7 @@ export function ChatPanel({
       <div className="border-t border-graphite-800 p-3">
         <Composer
           value={draft}
-          disabled={loading}
+          disabled={loading || detailLoading}
           onChange={setDraft}
           onSubmit={submit}
           onStop={onStop}

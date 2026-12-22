@@ -14,12 +14,14 @@ export interface PipelineDependencies {
   lead: (
     ctx: AgentContext,
     onDelta: StageDeltaHandler,
+    onReset: StageResetHandler,
     signal?: AbortSignal
   ) => Promise<LeadOutput>;
   architect: (
     ctx: AgentContext,
     brief: LeadOutput,
     onDelta: StageDeltaHandler,
+    onReset: StageResetHandler,
     signal?: AbortSignal
   ) => Promise<ArchitectOutput>;
   engineer: (
@@ -28,6 +30,7 @@ export interface PipelineDependencies {
     plan: ArchitectOutput,
     issues: ReviewIssue[],
     onDelta: StageDeltaHandler,
+    onReset: StageResetHandler,
     signal?: AbortSignal
   ) => Promise<EngineerOutput>;
   reviewer: (
@@ -36,6 +39,7 @@ export interface PipelineDependencies {
     plan: ArchitectOutput,
     output: EngineerOutput,
     onDelta: StageDeltaHandler,
+    onReset: StageResetHandler,
     signal?: AbortSignal
   ) => Promise<{
     approved: boolean;
@@ -65,6 +69,7 @@ export interface PipelineResult {
 }
 
 export type StageDeltaHandler = (content: string) => void;
+export type StageResetHandler = () => void;
 
 type ModelStage = "lead" | "architect" | "engineer" | "reviewer";
 
@@ -125,6 +130,24 @@ export async function runPipeline(
     };
   };
 
+  const createResetHandler = (stage: ModelStage): StageResetHandler => {
+    return () => {
+      if (signal?.aborted) {
+        return;
+      }
+
+      void send({
+        type: "delta",
+        agent: stage,
+        stage,
+        content: "",
+        reset: true,
+      }).catch((error) => {
+        console.error("发送模型重试 reset 事件失败", error);
+      });
+    };
+  };
+
   try {
     await send({
       type: "run",
@@ -146,7 +169,12 @@ export async function runPipeline(
       title: "读取当前项目",
       detail: { baseVersionId: ctx.baseVersion?.id ?? null },
     });
-    const brief = await deps.lead(ctx, createDeltaHandler("lead"), signal);
+    const brief = await deps.lead(
+      ctx,
+      createDeltaHandler("lead"),
+      createResetHandler("lead"),
+      signal
+    );
     await send({ type: "message", agent: "lead", content: brief.brief });
     await send({
       type: "stage",
@@ -166,6 +194,7 @@ export async function runPipeline(
       ctx,
       brief,
       createDeltaHandler("architect"),
+      createResetHandler("architect"),
       signal
     );
     await send({ type: "message", agent: "architect", content: plan.approach });
@@ -189,6 +218,7 @@ export async function runPipeline(
       plan,
       [],
       createDeltaHandler("engineer"),
+      createResetHandler("engineer"),
       signal
     );
     await send({
@@ -230,6 +260,7 @@ export async function runPipeline(
         plan,
         issues,
         createDeltaHandler("engineer"),
+        createResetHandler("engineer"),
         signal
       );
       await send({
@@ -294,6 +325,7 @@ export async function runPipeline(
       plan,
       output,
       createDeltaHandler("reviewer"),
+      createResetHandler("reviewer"),
       signal
     );
     await send({ type: "message", agent: "reviewer", content: review.summary });
@@ -326,6 +358,7 @@ export async function runPipeline(
           plan,
           output,
           createDeltaHandler("reviewer"),
+          createResetHandler("reviewer"),
           signal
         );
         await send({

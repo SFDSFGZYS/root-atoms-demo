@@ -20,6 +20,7 @@ export interface CreateRunInput {
 
 export interface AppendRunEventInput {
   runId: string;
+  sequence?: number;
   agent: RunEventAgent;
   type: RunEventType;
   title: string;
@@ -85,23 +86,29 @@ export function createRunRepository(): RunRepository {
 
     async appendEvent(input) {
       const client = getSupabaseAdmin();
-      const { data: lastEvent, error: lastEventError } = await client
-        .from("run_events")
-        .select("sequence")
-        .eq("run_id", input.runId)
-        .order("sequence", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      let sequence = input.sequence;
 
-      if (lastEventError) {
-        throw new AppError("INTERNAL_ERROR", "无法读取运行事件序号", 500);
+      if (sequence === undefined) {
+        const { data: lastEvent, error: lastEventError } = await client
+          .from("run_events")
+          .select("sequence")
+          .eq("run_id", input.runId)
+          .order("sequence", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (lastEventError) {
+          throw new AppError("INTERNAL_ERROR", "无法读取运行事件序号", 500);
+        }
+
+        sequence = (lastEvent?.sequence ?? -1) + 1;
       }
 
       const { data, error } = await client
         .from("run_events")
         .insert({
           run_id: input.runId,
-          sequence: (lastEvent?.sequence ?? -1) + 1,
+          sequence,
           agent: input.agent,
           type: input.type,
           title: input.title,

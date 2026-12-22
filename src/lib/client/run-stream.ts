@@ -35,6 +35,20 @@ export function applyRunStreamEvent(
 ): RunStreamState {
   switch (event.type) {
     case "delta":
+      if (event.reset) {
+        const streaming = clearStreamingAgent(state.streaming, event.agent);
+
+        return event.content
+          ? {
+              ...state,
+              streaming: {
+                ...streaming,
+                [event.agent]: event.content,
+              },
+            }
+          : { ...state, streaming };
+      }
+
       return {
         ...state,
         streaming: {

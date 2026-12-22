@@ -87,6 +87,8 @@ export function useProject() {
     requestRef.current = requestId;
     setSelectedProjectId(projectId);
     window.localStorage.setItem("mica:selectedProjectId", projectId);
+    setDetail(null);
+    setSelectedVersionId(null);
     setDetailLoading(true);
     setError(null);
 
@@ -175,15 +177,29 @@ export function useProject() {
             body: JSON.stringify({ prompt, name: name ?? null }),
           }
         );
-        await loadProjects();
-        await selectProject(data.project.id);
-        return data.project;
+        const created = data.project;
+        requestRef.current += 1;
+        setProjects((current) => [
+          {
+            ...created,
+            latestVersion: null,
+            latestRunStatus: "running",
+          },
+          ...current.filter((project) => project.id !== created.id),
+        ]);
+        setSelectedProjectId(created.id);
+        window.localStorage.setItem("mica:selectedProjectId", created.id);
+        setDetail({ project: created, versions: [], runs: [] });
+        setSelectedVersionId(null);
+        setDetailLoading(false);
+        setError(null);
+        return created;
       } catch (createError) {
         setError(errorMessage(createError));
         throw createError;
       }
     },
-    [loadProjects, selectProject]
+    []
   );
 
   const renameProject = useCallback(
@@ -217,6 +233,7 @@ export function useProject() {
           setSelectedProjectId(null);
           setDetail(null);
           setSelectedVersionId(null);
+          setDetailLoading(false);
         }
       } catch (deleteError) {
         setError(errorMessage(deleteError));
@@ -258,6 +275,7 @@ export function useProject() {
     setSelectedProjectId(null);
     setDetail(null);
     setSelectedVersionId(null);
+    setDetailLoading(false);
     setError(null);
   }, []);
 
@@ -274,6 +292,7 @@ export function useProject() {
     detailLoading,
     error,
     selectProject,
+    refreshProjects: loadProjects,
     refreshDetail,
     createProject,
     renameProject,

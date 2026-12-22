@@ -46,7 +46,6 @@ const {
   assertGlobalQuotaMock,
   getVisitorDailyLimitMock,
   getGlobalDailyLimitMock,
-  assertProjectAccessMock,
   createRunMock,
   loadAgentContextMock,
   streamRunMock,
@@ -57,7 +56,6 @@ const {
   assertGlobalQuotaMock: vi.fn(),
   getVisitorDailyLimitMock: vi.fn(),
   getGlobalDailyLimitMock: vi.fn(),
-  assertProjectAccessMock: vi.fn(),
   createRunMock: vi.fn(),
   loadAgentContextMock: vi.fn(),
   streamRunMock: vi.fn(),
@@ -73,12 +71,6 @@ vi.mock("@/server/security/rate-limit", () => ({
   assertGlobalQuota: assertGlobalQuotaMock,
   getVisitorDailyLimit: getVisitorDailyLimitMock,
   getGlobalDailyLimit: getGlobalDailyLimitMock,
-}));
-
-vi.mock("@/server/services/project-service", () => ({
-  projectService: {
-    assertProjectAccess: assertProjectAccessMock,
-  },
 }));
 
 vi.mock("@/server/services/run-service", () => ({
@@ -117,13 +109,12 @@ describe("运行 Route Handler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     ensureVisitorIdMock.mockResolvedValue("visitor-a");
-    assertProjectAccessMock.mockResolvedValue(undefined);
+    loadAgentContextMock.mockResolvedValue(makeContext());
     assertGlobalQuotaMock.mockResolvedValue(undefined);
     consumeVisitorQuotaMock.mockResolvedValue(19);
     getVisitorDailyLimitMock.mockReturnValue(20);
     getGlobalDailyLimitMock.mockReturnValue(200);
     createRunMock.mockResolvedValue(run);
-    loadAgentContextMock.mockResolvedValue(makeContext());
     streamRunMock.mockReturnValue(
       streamOf([
         {
@@ -157,14 +148,15 @@ describe("运行 Route Handler", () => {
     expect(text).toContain('"type":"version"');
     expect(text).toContain('"status":"completed"');
 
-    expect(assertProjectAccessMock).toHaveBeenCalledWith(
-      "visitor-a",
-      projectUuid
-    );
+    expect(loadAgentContextMock).toHaveBeenCalledWith({
+      visitorId: "visitor-a",
+      projectId: projectUuid,
+      prompt: "做一个可以新增、筛选和统计的记账系统。",
+      baseVersionId: null,
+    });
     expect(assertGlobalQuotaMock).toHaveBeenCalledWith(200);
     expect(consumeVisitorQuotaMock).toHaveBeenCalledWith("visitor-a", 20);
     expect(createRunMock).toHaveBeenCalledWith({
-      visitorId: "visitor-a",
       projectId: projectUuid,
       prompt: "做一个可以新增、筛选和统计的记账系统。",
       baseVersionId: null,
@@ -177,7 +169,7 @@ describe("运行 Route Handler", () => {
   });
 
   it("项目无权限时返回 404 且不扣额度", async () => {
-    assertProjectAccessMock.mockRejectedValue(
+    loadAgentContextMock.mockRejectedValue(
       new AppError("NOT_FOUND", "项目不存在", 404)
     );
 
@@ -189,6 +181,7 @@ describe("运行 Route Handler", () => {
     expect(await response.json()).toEqual({
       error: { code: "NOT_FOUND", message: "项目不存在" },
     });
+    expect(assertGlobalQuotaMock).not.toHaveBeenCalled();
     expect(consumeVisitorQuotaMock).not.toHaveBeenCalled();
     expect(createRunMock).not.toHaveBeenCalled();
   });
@@ -206,6 +199,7 @@ describe("运行 Route Handler", () => {
     expect(await response.json()).toEqual({
       error: { code: "RATE_LIMITED", message: "今日生成次数已达上限" },
     });
+    expect(loadAgentContextMock).toHaveBeenCalledTimes(1);
     expect(createRunMock).not.toHaveBeenCalled();
   });
 

@@ -16,6 +16,7 @@ export async function runReviewer(
   output: EngineerOutput,
   chat: ChatJsonFn = chatJson,
   onDelta?: (delta: string) => void,
+  onReset?: () => void,
   signal?: AbortSignal
 ): Promise<ReviewerOutput> {
   return chat(
@@ -26,6 +27,7 @@ export async function runReviewer(
       stage: "reviewer",
       streamField: "summary",
       onDelta,
+      onReset,
       signal,
     },
     ReviewerOutputSchema

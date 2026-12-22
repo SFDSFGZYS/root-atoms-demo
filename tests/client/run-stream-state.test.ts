@@ -68,6 +68,32 @@ describe("run stream state", () => {
     ]);
   });
 
+  it("delta reset 清空对应 Agent 的临时文本", () => {
+    let state = createRunStreamState();
+
+    state = applyRunStreamEvent(state, {
+      type: "delta",
+      agent: "engineer",
+      stage: "engineer",
+      content: "第一次输出的临时摘要",
+    });
+    state = applyRunStreamEvent(state, {
+      type: "delta",
+      agent: "engineer",
+      stage: "engineer",
+      content: "",
+      reset: true,
+    });
+    state = applyRunStreamEvent(state, {
+      type: "delta",
+      agent: "engineer",
+      stage: "engineer",
+      content: "重试后的摘要",
+    });
+
+    expect(state.streaming.engineer).toBe("重试后的摘要");
+  });
+
   it("run 结束或失败时清空所有临时文本", () => {
     let state = createRunStreamState();
 

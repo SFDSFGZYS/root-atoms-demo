@@ -161,8 +161,12 @@ describe("Composer", () => {
 
     expect(stopButton).toHaveAttribute("title", "停止生成");
     expect(stopButton).toHaveTextContent("");
+    expect(stopButton).toHaveClass("h-9", "w-9");
+    expect(stopButton.querySelector("svg")).toHaveAttribute("width", "18");
     expect(submitButton).toHaveAttribute("title", "提交需求");
     expect(submitButton).toHaveTextContent("");
+    expect(submitButton).toHaveClass("h-9", "w-9");
+    expect(submitButton.querySelector("svg")).toHaveAttribute("width", "18");
   });
 
   it("Enter 提交且 Shift+Enter 不提交", () => {

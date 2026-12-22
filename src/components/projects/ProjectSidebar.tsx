@@ -87,6 +87,7 @@ export function ProjectSidebar({
               >
                 <button
                   type="button"
+                  aria-current={selected ? "page" : undefined}
                   onClick={() => onSelect(project.id)}
                   className="w-full px-3 py-2 pr-16 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500"
                 >

@@ -23,31 +23,14 @@ import { createVersionRepository } from "@/server/repositories/version-repositor
 import { ndjsonStream, toRunEventInput } from "./stream";
 
 export interface CreateRunInput {
-  visitorId: string;
   projectId: string;
   prompt: string;
   baseVersionId: string | null;
 }
 
 export async function createRun(input: CreateRunInput): Promise<Run> {
-  const projectRepository = createProjectRepository();
-  const versionRepository = createVersionRepository();
-  const runRepository = createRunRepository();
-
-  await projectRepository.findOwned(input.visitorId, input.projectId);
-
-  if (input.baseVersionId) {
-    const baseVersion = await versionRepository.findById(
-      input.projectId,
-      input.baseVersionId
-    );
-
-    if (!baseVersion) {
-      throw new AppError("NOT_FOUND", "基准版本不存在", 404);
-    }
-  }
-
-  return runRepository.create({
+  // 调用方必须先通过 loadAgentContext 校验访客归属和基准版本。
+  return createRunRepository().create({
     projectId: input.projectId,
     userMessage: input.prompt,
     baseVersionId: input.baseVersionId,
@@ -66,20 +49,17 @@ export async function loadAgentContext(
 ): Promise<AgentContext> {
   const projectRepository = createProjectRepository();
   const versionRepository = createVersionRepository();
-  const project = await projectRepository.findOwned(
-    input.visitorId,
-    input.projectId
-  );
+  const [project, version] = await Promise.all([
+    projectRepository.findOwned(input.visitorId, input.projectId),
+    input.baseVersionId
+      ? versionRepository.findById(input.projectId, input.baseVersionId)
+      : Promise.resolve(null),
+  ]);
 
   let baseVersion: VersionSummary | null = null;
   let baseFiles: GeneratedFiles | null = null;
 
   if (input.baseVersionId) {
-    const version = await versionRepository.findById(
-      input.projectId,
-      input.baseVersionId
-    );
-
     if (!version) {
       throw new AppError("NOT_FOUND", "基准版本不存在", 404);
     }
@@ -110,11 +90,19 @@ export function streamRun(
   const runRepository = createRunRepository();
   const versionRepository = createVersionRepository();
   const deps: PipelineDependencies = {
-    lead: (context, onDelta, stageSignal) =>
-      runLead(context, chatJson, onDelta, stageSignal),
-    architect: (context, brief, onDelta, stageSignal) =>
-      runArchitect(context, brief, chatJson, onDelta, stageSignal),
-    engineer: (context, brief, plan, issues, onDelta, stageSignal) =>
+    lead: (context, onDelta, onReset, stageSignal) =>
+      runLead(context, chatJson, onDelta, onReset, stageSignal),
+    architect: (context, brief, onDelta, onReset, stageSignal) =>
+      runArchitect(context, brief, chatJson, onDelta, onReset, stageSignal),
+    engineer: (
+      context,
+      brief,
+      plan,
+      issues,
+      onDelta,
+      onReset,
+      stageSignal
+    ) =>
       runEngineer(
         context,
         brief,
@@ -122,9 +110,18 @@ export function streamRun(
         issues,
         chatJson,
         onDelta,
+        onReset,
         stageSignal
       ),
-    reviewer: (context, brief, plan, output, onDelta, stageSignal) =>
+    reviewer: (
+      context,
+      brief,
+      plan,
+      output,
+      onDelta,
+      onReset,
+      stageSignal
+    ) =>
       runReviewer(
         context,
         brief,
@@ -132,6 +129,7 @@ export function streamRun(
         output,
         chatJson,
         onDelta,
+        onReset,
         stageSignal
       ),
     validate: validateGeneratedFiles,
@@ -140,21 +138,34 @@ export function streamRun(
   };
 
   return ndjsonStream(async (send) => {
-    const persistAndSend = async (event: RunStreamEvent) => {
+    let nextSequence = 0;
+    const eventWrites: Array<Promise<void>> = [];
+
+    const sendImmediatelyAndPersist = (event: RunStreamEvent) => {
       const eventInput = toRunEventInput(run.id, event);
 
       if (eventInput) {
-        try {
-          await runRepository.appendEvent(eventInput);
-        } catch (error) {
-          console.error("写入运行事件失败", error);
-        }
+        const sequence = nextSequence;
+        nextSequence += 1;
+        eventWrites.push(
+          runRepository
+            .appendEvent({ ...eventInput, sequence })
+            .then(() => undefined)
+            .catch((error) => {
+              console.error("写入运行事件失败", error);
+            })
+        );
       }
 
       send(event);
+      return Promise.resolve();
     };
 
-    await runPipeline({ run, ctx, send: persistAndSend, signal }, deps);
+    await runPipeline(
+      { run, ctx, send: sendImmediatelyAndPersist, signal },
+      deps
+    );
+    await Promise.all(eventWrites);
   });
 }
 
