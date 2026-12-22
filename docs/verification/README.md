@@ -34,6 +34,7 @@
 | 任务 11：端到端验证与交付文档 | 真实模型端到端、数据库与模型冒烟、完整质量门禁 | 通过 | [端到端最终截图](screenshots/task-11-e2e-final-1280x800.png)；2 个 E2E 测试通过；137 个单元测试通过 |
 | 后续增强：模型 token 流式反馈 | DeepSeek SSE、阶段文本提取、NDJSON delta、客户端累积、真实模型和浏览器验证 | 通过 | 392 个 delta；21 个测试文件、159 个测试；[流式截图](screenshots/streaming-delta-1280x800.png) |
 | 后续增强：即时反馈与首包提速 | 项目切换 loading、提交即反馈、事件并发持久化、图标放大、模型重试 reset | 通过 | 首个模型增量约 3.0 秒；[切换加载](screenshots/responsive-project-loading-1280x800.png)、[提交即反馈](screenshots/responsive-submit-pending-1280x800.png) |
+| 后续修复：EdgeOne 超时与运行状态收敛 | 新部署资源校验、真实模型端到端、并发刷新、数据库状态、预览沙箱和访客隔离 | 通过 | 流约 34 秒完整关闭；版本 1 保存成功；[线上流式截图](screenshots/deployed-streaming-1280x800.png)、[线上完成截图](screenshots/deployed-complete-1280x800.png) |
 
 ## 任务 1：脚手架与工程基线
 
@@ -272,8 +273,8 @@
 - 交付文档：
   - [README.md](../../README.md)
   - [docs/DEPLOYMENT.md](../DEPLOYMENT.md)
-- 已知限制：
-  - EdgeOne Makers 和 Vercel 部署尚未执行，需要按部署文档配置环境变量后验证 NDJSON 流和 90 秒超时；
+- 当时的已知限制：
+  - EdgeOne Makers 和 Vercel 部署尚未执行；EdgeOne 已在后续线上验证中完成，Vercel 备用部署仍未执行；
   - DeepSeek `deepseek-flash` 真实输出存在偶发格式偏差，当前对非法 JSON 和 schema 不匹配各重试一次；
   - 生成应用数据保存在浏览器本地，不写入宿主数据库。
 
@@ -337,6 +338,42 @@
   - `pnpm test`：23 个测试文件、165 个测试通过；
   - `pnpm build`：通过；
   - `pnpm test:e2e`：2 个端到端测试通过（约 2 分钟）。
+
+## 2026-12-22 线上部署验证：EdgeOne Makers
+
+- 部署与构建：
+  - EdgeOne Makers Free 新部署 ID：`dpfsr6r35pl8`；
+  - 资源最后修改时间：`10:36:16 UTC`，晚于修复提交 `3922363`；
+  - 线上前端包含“运行流提前结束”校验，确认已切换到新产物；
+  - `GET /`、`GET /api/health`、`GET /api/projects` 均返回 `200`。
+- 线上真实模型端到端：
+  - 运行接口返回 `200 application/x-ndjson`；
+  - 提交后约 `4.2` 秒界面出现真实流式文本和“正在输出”；
+  - 运行中并发请求项目详情时，运行状态保持 `running`，没有错误信息；
+  - 约 `34.0` 秒运行流完整关闭，约 `36.0` 秒界面显示版本 1，超过旧部署的 30 秒平台限制；
+  - 数据库只有 1 条运行且状态为 `completed`，`version_id` 非空，`error_code`、`error_message` 均为 `null`；
+  - 数据库只有 1 个版本，版本号为 `1`。
+- 预览与持久化：
+  - 预览 iframe 为 `sandbox="allow-scripts allow-forms"`；
+  - 预览脚本读取宿主 Cookie 返回 `blocked`，生成 HTML 不包含外部脚本、样式或图片；
+  - 预览正文非空，刷新后当前版本仍为版本 1，版本卡、对话和预览均保留；
+  - 浏览器控制台错误 0、页面异常 0、失败请求 0。
+- 访客隔离：
+  - 独立访客 B 的项目列表不包含访客 A 的项目；
+  - 访客 B 读取、修改和删除访客 A 项目的请求均返回 `404`；
+  - 访客 A 的读取返回 `200`，删除返回 `204`。
+- 数据清理：
+  - 测试项目、运行、事件、版本、访客和额度记录均已清理。
+- 截图：
+  - [线上流式输出 1280×800](screenshots/deployed-streaming-1280x800.png)
+  - [线上版本完成 1280×800](screenshots/deployed-complete-1280x800.png)
+- 本地质量门禁：
+  - `pnpm lint`：通过；
+  - `pnpm typecheck`：通过；
+  - `pnpm test`：26 个测试文件、174 个测试通过；
+  - `pnpm build`：通过；
+  - `pnpm test:e2e`：2 个端到端测试通过（约 1.3 分钟）。
+
 ## 后续约定
 
 从任务 5 开始，每个任务结束后补充：

@@ -156,6 +156,19 @@ pnpm llm:smoke
 - 生成脚本无法读取宿主 Cookie；
 - 预览 iframe 使用 `allow-scripts allow-forms`，不包含 `allow-same-origin`。
 
+### EdgeOne Makers 线上验证
+
+EdgeOne Makers Free 已部署并通过真实模型验证：
+
+- `edgeone.json` 将函数最大执行时长提升至平台上限 120 秒；
+- 首段流式文本约 4.2 秒可见，运行流约 34 秒完整关闭并收到终止事件；
+- 版本 1 保存成功，运行中并发刷新不会误标中断；
+- 数据库运行状态为 `completed`，`error_code` 和 `error_message` 均为 `null`；
+- 刷新后版本、对话和预览仍存在，访客 B 无法读取或修改访客 A 的项目；
+- 预览沙箱无法读取宿主 Cookie，也未引用外部资源。
+
+线上截图：[流式输出](docs/verification/screenshots/deployed-streaming-1280x800.png)、[版本完成](docs/verification/screenshots/deployed-complete-1280x800.png)。
+
 详细验证记录和截图见 [docs/verification/README.md](docs/verification/README.md)。
 
 ## 当前进度
@@ -174,7 +187,7 @@ pnpm llm:smoke
 
 ## 已知限制与下一步
 
-- EdgeOne Makers 和 Vercel 的实际部署尚未执行，需要按 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) 配置环境变量后验证 NDJSON 流和 90 秒超时。
+- EdgeOne Makers Free 已部署并通过真实生成、流式响应、持久化和访客隔离验证；Vercel Hobby 备用部署尚未执行。
 - 真实模型输出存在偶发性，对非法 JSON 或 schema 不匹配最多重试一次；重试前会清空已展示的临时文本并重新输出；持续失败会返回 `INVALID_MODEL_OUTPUT`，不会保存半成品版本。
 - 运行队列、停止后继续、预览错误 Resolve、版本差异视图和受控工具桥接属于后续优先级。
 - 生成应用数据目前保存在浏览器本地，不写入宿主数据库。

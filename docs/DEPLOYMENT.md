@@ -133,14 +133,32 @@ MVP 不使用：
 
 如果需要迁移到 EdgeOne Cloud Functions 或其他平台，保持同源 `/api/...` HTTP 契约不变。
 
+## EdgeOne Makers 实测记录（2026-12-22）
+
+- 部署：EdgeOne Makers Free，预览部署 ID `dpfsr6r35pl8`，构建时间约 `10:36 UTC`。
+- 前端产物包含新增的终止事件校验，确认不是旧部署缓存。
+- 入口页、`GET /api/health`、`GET /api/projects` 均返回 `200`。
+- 匿名访客 Cookie `mica_visitor` 为 `HttpOnly`、`Secure`、`SameSite=Lax`。
+- 真实 DeepSeek 生成：
+  - 约 `4.2` 秒出现首段可见流式文本；
+  - 约 `34.0` 秒运行流完整关闭并收到终止 `run` 事件，超过平台原 30 秒默认上限；
+  - 约 `36.0` 秒界面显示版本 1。
+- 运行中并发读取项目详情保持 `running`，未误标为 `interrupted`。
+- 数据库最终状态为 `completed`，`version_id` 非空，`error_code` 和 `error_message` 均为 `null`。
+- 预览 iframe 为 `sandbox="allow-scripts allow-forms"`，脚本无法读取宿主 Cookie，HTML 无外部资源引用。
+- 刷新后版本 1、对话和预览仍可用，控制台错误和失败请求均为 0。
+- 独立访客 B 无法在列表看到访客 A 的项目，读取、修改和删除均返回 `404`。
+- 测试项目、运行、版本、访客和额度记录均已清理。
+
 ## 上线检查清单
 
-- [ ] `/api/health` 返回 `{"ok":true}`。
-- [ ] 首次访问会设置 `mica_visitor` HttpOnly Cookie。
-- [ ] 创建项目、生成版本、继续修改、回退和刷新恢复可用。
-- [ ] NDJSON 流持续输出，没有长时间空白。
-- [ ] 流正常收到终止 `run` 事件，120 秒内完成生成并保存版本。
-- [ ] 生成应用无法读取宿主 Cookie 或加载外部资源。
-- [ ] 访客 B 无法读取访客 A 的项目。
-- [ ] 每日额度上限生效。
+- [x] `/api/health` 返回 `{"ok":true}`。
+- [x] 首次访问会设置 `mica_visitor` HttpOnly Cookie。
+- [x] 创建项目、生成版本和刷新恢复已在 EdgeOne 线上验证。
+- [x] 继续修改、版本保留和回退已由本地 Playwright 验证。
+- [x] NDJSON 流持续输出，没有长时间空白。
+- [x] 流正常收到终止 `run` 事件，120 秒内完成生成并保存版本。
+- [x] 生成应用无法读取宿主 Cookie 或加载外部资源。
+- [x] 访客 B 无法读取、修改或删除访客 A 的项目。
+- [x] 每日额度上限已由自动化测试验证。
 - [ ] 日志中没有 API Key、Cookie 或完整提示词。
