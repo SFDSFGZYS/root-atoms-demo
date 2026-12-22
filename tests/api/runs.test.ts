@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "@/lib/contracts/errors";
 import type { Run } from "@/lib/contracts/run";
 import type { Version } from "@/lib/contracts/version";
-import { POST as postRun } from "@/app/api/projects/[projectId]/runs/route";
+import * as runRoute from "@/app/api/projects/[projectId]/runs/route";
 import { POST as restoreVersionRoute } from "@/app/api/projects/[projectId]/versions/[versionId]/restore/route";
 import { ndjsonStream, toRunEventInput } from "@/server/services/stream";
 import { makeContext, validFiles } from "../agent/fixtures";
+
+const postRun = runRoute.POST;
 
 const uuid = "11111111-1111-4111-8111-111111111111";
 const projectUuid = "22222222-2222-4222-8222-222222222222";
@@ -166,6 +168,10 @@ describe("运行 Route Handler", () => {
       makeContext(),
       expect.any(AbortSignal)
     );
+  });
+
+  it("导出 120 秒执行上限供部署平台读取", () => {
+    expect(runRoute.maxDuration).toBe(120);
   });
 
   it("项目无权限时返回 404 且不扣额度", async () => {

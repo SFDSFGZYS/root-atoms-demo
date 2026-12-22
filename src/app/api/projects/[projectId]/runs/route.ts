@@ -14,6 +14,8 @@ import {
 } from "@/server/services/run-service";
 import { errorResponse, parseJsonBody } from "@/app/api/_lib/http";
 
+export const maxDuration = 120;
+
 type RunRouteContext = {
   params: Promise<{ projectId: string }>;
 };

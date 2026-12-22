@@ -65,11 +65,15 @@ export function useRunStream() {
         );
       }
 
-      await readNdjsonStream(response, (event) => {
-        if (mountedRef.current) {
-          setState((current) => applyRunStreamEvent(current, event));
-        }
-      });
+      await readNdjsonStream(
+        response,
+        (event) => {
+          if (mountedRef.current) {
+            setState((current) => applyRunStreamEvent(current, event));
+          }
+        },
+        { requireTerminalRun: true }
+      );
     } catch (runError) {
       if (!mountedRef.current) {
         return;

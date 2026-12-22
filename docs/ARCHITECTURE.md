@@ -307,6 +307,8 @@ server/preview -> lib/contracts
 
 客户端必须忽略未知事件类型，向前兼容。阶段事件、活动、消息、版本和错误等持久事件立即发送到客户端，同时预先分配递增序号并并发写入 `run_events`；流关闭前等待全部持久化请求完成，刷新后可以从 `run_events` 按序号恢复时间线。这样数据库写入延迟不会阻塞模型调用和首批文本输出，也不会拖长流关闭时间。
 
+正常运行流必须以 `status` 为 `completed`、`failed` 或 `interrupted` 的终止 `run` 事件结束。若连接提前 EOF 且未收到终止事件，客户端提示“运行流提前结束”，并刷新项目详情以收敛服务端最终状态。
+
 `delta` 是瞬时事件，用于把 DeepSeek 返回的模型文本增量实时传给客户端：
 
 - `delta.content` 是从当前阶段 JSON 输出中提取的可见文本增量，不是完整 JSON 片段。
@@ -561,12 +563,13 @@ GLOBAL_DAILY_LIMIT=200
 1. 导入 GitHub 仓库。
 2. 构建命令 `pnpm build`，输出目录 `.next`。
 3. 配置环境变量。
-4. 部署后检查：
+4. 在项目根目录保留 `edgeone.json`，将 Node.js Cloud Functions 的 `maxDuration` 设为平台允许的 `120` 秒；平台默认仅 30 秒。运行 Route Handler 同步导出 `maxDuration = 120`，供支持的部署平台读取。
+5. 部署后检查：
    - 页面和 `/api/health` 可访问；
    - NDJSON 流能持续输出；
    - 90 秒模型调用不会被平台提前中断；
    - 中国大陆网络实测。
-5. 如果流式响应或超时限制不满足，临时把 Vercel 作为主链接，并记录原因。
+6. 如果流式响应或超时限制不满足，临时把 Vercel 作为主链接，并记录原因。
 
 ### 13.3 Vercel 备用
 

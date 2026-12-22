@@ -1,11 +1,18 @@
 import { RunStreamEventSchema } from "@/lib/contracts/events";
 import type { RunStreamEvent } from "@/lib/contracts/events";
 
-function dispatchLine(line: string, onEvent: (event: RunStreamEvent) => void): void {
+export interface ReadNdjsonStreamOptions {
+  requireTerminalRun?: boolean;
+}
+
+function dispatchLine(
+  line: string,
+  onEvent: (event: RunStreamEvent) => void
+): boolean {
   const trimmed = line.trim();
 
   if (!trimmed) {
-    return;
+    return false;
   }
 
   let json: unknown;
@@ -21,12 +28,16 @@ function dispatchLine(line: string, onEvent: (event: RunStreamEvent) => void): v
   // 客户端必须忽略未知事件类型，向前兼容。
   if (parsed.success) {
     onEvent(parsed.data);
+    return parsed.data.type === "run" && parsed.data.status !== "running";
   }
+
+  return false;
 }
 
 export async function readNdjsonStream(
   response: Response,
-  onEvent: (event: RunStreamEvent) => void
+  onEvent: (event: RunStreamEvent) => void,
+  options: ReadNdjsonStreamOptions = {}
 ): Promise<void> {
   if (!response.body) {
     throw new Error("响应没有可读流");
@@ -35,6 +46,7 @@ export async function readNdjsonStream(
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  let sawTerminalRun = false;
 
   while (true) {
     const { done, value } = await reader.read();
@@ -48,13 +60,17 @@ export async function readNdjsonStream(
     buffer = lines.pop() ?? "";
 
     for (const line of lines) {
-      dispatchLine(line, onEvent);
+      sawTerminalRun = dispatchLine(line, onEvent) || sawTerminalRun;
     }
   }
 
   buffer += decoder.decode();
 
   if (buffer.trim()) {
-    dispatchLine(buffer, onEvent);
+    sawTerminalRun = dispatchLine(buffer, onEvent) || sawTerminalRun;
+  }
+
+  if (options.requireTerminalRun && !sawTerminalRun) {
+    throw new Error("运行流提前结束");
   }
 }

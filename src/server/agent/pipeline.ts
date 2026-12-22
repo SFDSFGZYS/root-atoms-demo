@@ -411,6 +411,8 @@ export async function runPipeline(
         runId: run.id,
         status: "completed",
         currentStage: null,
+        errorCode: null,
+        errorMessage: null,
         versionId: version.id,
         completedAt: new Date().toISOString(),
       });

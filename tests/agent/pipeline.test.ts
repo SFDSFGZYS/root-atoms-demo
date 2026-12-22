@@ -102,7 +102,12 @@ describe("runPipeline", () => {
     expect(result.status).toBe("completed");
     expect(deps.versionRepo.createVersion).toHaveBeenCalledTimes(1);
     expect(deps.runRepo.updateStatus).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "completed", versionId: version.id })
+      expect.objectContaining({
+        status: "completed",
+        versionId: version.id,
+        errorCode: null,
+        errorMessage: null,
+      })
     );
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({ type: "version", version })

@@ -9,10 +9,19 @@ import {
   createProjectRepository,
   type ProjectRepository,
 } from "@/server/repositories/project-repository";
-import { createRunRepository } from "@/server/repositories/run-repository";
+import {
+  createRunRepository,
+  type RunRepository,
+} from "@/server/repositories/run-repository";
+
+export const STALE_RUN_THRESHOLD_MS = 5 * 60 * 1000;
 
 export class ProjectService {
-  constructor(private readonly repository: ProjectRepository) {}
+  constructor(
+    private readonly repository: ProjectRepository,
+    private readonly runRepository: Pick<RunRepository, "markInterrupted"> =
+      createRunRepository()
+  ) {}
 
   listProjects(visitorId: string): Promise<ProjectSummary[]> {
     return this.repository.listByVisitor(visitorId);
@@ -31,19 +40,32 @@ export class ProjectService {
     return this.repository.create(visitorId, { name });
   }
 
-  async markInterruptedRuns(projectId: string): Promise<void> {
-    await createRunRepository().markInterrupted(projectId);
-  }
   async assertProjectAccess(
     visitorId: string,
     projectId: string
   ): Promise<void> {
     await this.repository.findOwned(visitorId, projectId);
   }
-  getProject(
+  async getProject(
     visitorId: string,
     projectId: string
   ): Promise<ProjectDetail> {
+    const detail = await this.repository.findDetail(visitorId, projectId);
+    const staleBeforeMs = Date.now() - STALE_RUN_THRESHOLD_MS;
+    const hasStaleRunningRun = detail.runs.some(
+      (run) =>
+        run.status === "running" &&
+        Date.parse(run.updatedAt) <= staleBeforeMs
+    );
+
+    if (!hasStaleRunningRun) {
+      return detail;
+    }
+
+    await this.runRepository.markInterrupted(
+      projectId,
+      new Date(staleBeforeMs)
+    );
     return this.repository.findDetail(visitorId, projectId);
   }
 

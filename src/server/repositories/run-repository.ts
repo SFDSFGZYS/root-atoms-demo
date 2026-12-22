@@ -41,7 +41,7 @@ export interface RunRepository {
   create(input: CreateRunInput): Promise<Run>;
   appendEvent(input: AppendRunEventInput): Promise<RunEvent>;
   updateStatus(input: UpdateRunStatusInput): Promise<void>;
-  markInterrupted(projectId: string): Promise<void>;
+  markInterrupted(projectId: string, updatedBefore: Date): Promise<void>;
   countToday(): Promise<number>;
 }
 
@@ -171,7 +171,7 @@ export function createRunRepository(): RunRepository {
       }
     },
 
-    async markInterrupted(projectId) {
+    async markInterrupted(projectId, updatedBefore) {
       const client = getSupabaseAdmin();
       const { error } = await client
         .from("runs")
@@ -183,7 +183,8 @@ export function createRunRepository(): RunRepository {
           updated_at: new Date().toISOString(),
         })
         .eq("project_id", projectId)
-        .eq("status", "running");
+        .eq("status", "running")
+        .lt("updated_at", updatedBefore.toISOString());
 
       if (error) {
         throw new AppError("INTERNAL_ERROR", "无法标记中断运行", 500);

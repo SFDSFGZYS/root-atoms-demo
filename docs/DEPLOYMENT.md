@@ -38,8 +38,22 @@ pnpm build
 .next
 ```
 
-4. 配置上述环境变量。
-5. 部署后检查：
+4. 确认项目根目录存在 `edgeone.json`，其中 Node.js Cloud Functions 最大执行时长设置为平台上限 `120` 秒：
+
+```json
+{
+  "cloudFunctions": {
+    "nodejs": {
+      "maxDuration": 120
+    }
+  }
+}
+```
+
+   该配置省略时平台默认仅允许 30 秒，可能在模型生成约 30–40 秒时提前断开 NDJSON 流。
+
+5. 配置上述环境变量。
+6. 部署后检查：
 
 ```text
 GET /api/health -> {"ok":true}
@@ -48,8 +62,8 @@ POST /api/projects -> 201
 POST /api/projects/:id/runs -> application/x-ndjson
 ```
 
-6. 实测 NDJSON 流能否持续输出，以及 90 秒模型调用是否会被平台提前中断。
-7. 在中国大陆网络环境下访问，记录首屏时间和流式响应表现。
+7. 实测 NDJSON 流能否持续输出到终止 `run` 事件，以及完整生成是否能在 120 秒内保存版本。
+8. 在中国大陆网络环境下访问，记录首屏时间和流式响应表现。
 
 如果流式响应或超时限制不满足要求，临时将 Vercel 作为主链接，并记录原因。
 
@@ -81,7 +95,10 @@ pnpm start
 - 运行接口返回 `application/x-ndjson`。
 - 响应头包含 `Cache-Control: no-store` 和 `X-Accel-Buffering: no`。
 - 每个事件先写入 `run_events`，再发送到客户端。
-- 客户端断开后，服务端仍会尝试更新运行状态；刷新项目详情时会把残留 `running` 标记为 `interrupted`。
+- 每条运行流必须以 `completed`、`failed` 或 `interrupted` 的终止 `run` 事件结束；客户端遇到提前 EOF 会显示错误并刷新项目状态。
+- 客户端断开后，服务端通过 `AbortSignal` 中止上游模型调用并标记运行中断。
+- 刷新项目详情时，只把超过 5 分钟未更新的残留 `running` 运行标记为 `interrupted`，避免并发刷新误伤正在执行的运行。
+- 运行完成时会显式清除残留的 `error_code` 和 `error_message`。
 - 代理或平台如果缓冲响应，会导致客户端长时间看不到阶段事件，需要在平台侧关闭缓冲。
 
 ## 模型调用
@@ -122,7 +139,7 @@ MVP 不使用：
 - [ ] 首次访问会设置 `mica_visitor` HttpOnly Cookie。
 - [ ] 创建项目、生成版本、继续修改、回退和刷新恢复可用。
 - [ ] NDJSON 流持续输出，没有长时间空白。
-- [ ] 90 秒模型调用不会被平台提前中断。
+- [ ] 流正常收到终止 `run` 事件，120 秒内完成生成并保存版本。
 - [ ] 生成应用无法读取宿主 Cookie 或加载外部资源。
 - [ ] 访客 B 无法读取访客 A 的项目。
 - [ ] 每日额度上限生效。

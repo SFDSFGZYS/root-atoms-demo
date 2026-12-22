@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "@/lib/contracts/errors";
 import {
   CreateProjectRequestSchema,
@@ -13,6 +13,7 @@ import type {
   ProjectDetail,
   ProjectSummary,
 } from "@/lib/contracts/project";
+import type { Run } from "@/lib/contracts/run";
 import type { ProjectRepository } from "@/server/repositories/project-repository";
 import { ProjectService } from "@/server/services/project-service";
 import {
@@ -40,6 +41,22 @@ const detail: ProjectDetail = {
   project,
   versions: [],
   runs: [],
+};
+
+const runningRun: Run = {
+  id: "33333333-3333-4333-8333-333333333333",
+  projectId: uuid,
+  userMessage: "做一个记账系统",
+  baseVersionId: null,
+  status: "running",
+  currentStage: "engineer",
+  errorCode: null,
+  errorMessage: null,
+  versionId: null,
+  createdAt: "2026-12-21T00:00:00.000Z",
+  updatedAt: "2026-12-21T00:00:00.000Z",
+  completedAt: null,
+  events: [],
 };
 
 function createFakeProjectRepository(): ProjectRepository {
@@ -109,7 +126,6 @@ const { ensureVisitorIdMock, projectServiceMock } = vi.hoisted(() => ({
     getProject: vi.fn(),
     renameProject: vi.fn(),
     deleteProject: vi.fn(),
-    markInterruptedRuns: vi.fn(),
   },
 }));
 
@@ -202,6 +218,10 @@ describe("ProjectRepository 访客隔离", () => {
 });
 
 describe("ProjectService", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("创建项目时从首条需求提取名称", async () => {
     const service = new ProjectService(createFakeProjectRepository());
 
@@ -261,6 +281,77 @@ describe("ProjectService", () => {
       { code: "NOT_FOUND" }
     );
   });
+
+  it("读取详情时只将超过 5 分钟的 running 运行标记为中断", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-21T00:05:00.000Z"));
+    const staleDetail: ProjectDetail = {
+      ...detail,
+      runs: [runningRun],
+    };
+    const refreshedDetail: ProjectDetail = {
+      ...detail,
+      runs: [
+        {
+          ...runningRun,
+          status: "interrupted",
+          currentStage: null,
+          errorCode: "INTERNAL_ERROR",
+          errorMessage: "运行被中断，请重试",
+        },
+      ],
+    };
+    const repository = createFakeProjectRepository();
+    const markInterrupted = vi.fn().mockResolvedValue(undefined);
+    const findDetail = vi
+      .spyOn(repository, "findDetail")
+      .mockResolvedValueOnce(staleDetail)
+      .mockResolvedValueOnce(refreshedDetail);
+    const service = new ProjectService(repository, { markInterrupted });
+
+    const result = await service.getProject("visitor-a", uuid);
+
+    expect(markInterrupted).toHaveBeenCalledWith(
+      uuid,
+      new Date("2026-12-21T00:00:00.000Z")
+    );
+    expect(findDetail).toHaveBeenCalledTimes(2);
+    expect(result).toEqual(refreshedDetail);
+  });
+
+  it("读取详情时不把 5 分钟内仍在运行的运行标记为中断", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-21T00:05:00.000Z"));
+    const activeDetail: ProjectDetail = {
+      ...detail,
+      runs: [
+        {
+          ...runningRun,
+          updatedAt: "2026-12-21T00:04:30.000Z",
+        },
+      ],
+    };
+    const repository = createFakeProjectRepository();
+    const markInterrupted = vi.fn().mockResolvedValue(undefined);
+    vi.spyOn(repository, "findDetail").mockResolvedValue(activeDetail);
+    const service = new ProjectService(repository, { markInterrupted });
+
+    const result = await service.getProject("visitor-a", uuid);
+
+    expect(markInterrupted).not.toHaveBeenCalled();
+    expect(result).toEqual(activeDetail);
+  });
+
+  it("无权限读取详情时不触发运行状态更新", async () => {
+    const repository = createFakeProjectRepository();
+    const markInterrupted = vi.fn().mockResolvedValue(undefined);
+    const service = new ProjectService(repository, { markInterrupted });
+
+    await expect(
+      service.getProject("visitor-b", uuid)
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(markInterrupted).not.toHaveBeenCalled();
+  });
 });
 
 describe("项目 Route Handler", () => {
@@ -272,7 +363,6 @@ describe("项目 Route Handler", () => {
     projectServiceMock.getProject.mockResolvedValue(detail);
     projectServiceMock.renameProject.mockResolvedValue(project);
     projectServiceMock.deleteProject.mockResolvedValue(undefined);
-    projectServiceMock.markInterruptedRuns.mockResolvedValue(undefined);
   });
 
   it("GET /api/projects 返回当前访客的项目摘要", async () => {
@@ -339,7 +429,6 @@ describe("项目 Route Handler", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(detail);
-    expect(projectServiceMock.markInterruptedRuns).toHaveBeenCalledWith(uuid);
     expect(projectServiceMock.getProject).toHaveBeenCalledWith("visitor-a", uuid);
   });
 

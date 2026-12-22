@@ -69,5 +69,33 @@ describe("readNdjsonStream", () => {
       readNdjsonStream(response, () => undefined)
     ).rejects.toThrow("运行流包含非法 JSON");
   });
+
+  it("要求终止事件但流提前结束时抛出错误", async () => {
+    const response = responseOf([
+      `{"type":"run","runId":"${uuid}","status":"running","stage":"lead"}\n`,
+      `{"type":"stage","agent":"lead","status":"started","title":"分析需求"}\n`,
+    ]);
+
+    await expect(
+      readNdjsonStream(response, () => undefined, {
+        requireTerminalRun: true,
+      })
+    ).rejects.toThrow("运行流提前结束");
+  });
+
+  it("收到终止 run 事件后正常结束", async () => {
+    const events: unknown[] = [];
+    const response = responseOf([
+      `{"type":"run","runId":"${uuid}","status":"running","stage":"lead"}\n`,
+      `{"type":"run","runId":"${uuid}","status":"completed","stage":null}\n`,
+    ]);
+
+    await expect(
+      readNdjsonStream(response, (event) => events.push(event), {
+        requireTerminalRun: true,
+      })
+    ).resolves.toBeUndefined();
+    expect(events).toHaveLength(2);
+  });
 });
 
