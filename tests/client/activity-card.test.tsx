@@ -121,6 +121,19 @@ describe("Composer", () => {
     expect(screen.getByRole("button", { name: "提交需求" })).toBeDisabled();
   });
 
+  it("按钮文字保持单行且不被压缩", () => {
+    render(<TestComposer isRunning />);
+
+    expect(screen.getByRole("button", { name: "停止生成" })).toHaveClass(
+      "whitespace-nowrap",
+      "shrink-0"
+    );
+    expect(screen.getByRole("button", { name: "提交需求" })).toHaveClass(
+      "whitespace-nowrap",
+      "shrink-0"
+    );
+  });
+
   it("Enter 提交且 Shift+Enter 不提交", () => {
     const onSubmit = vi.fn();
 

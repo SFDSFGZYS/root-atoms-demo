@@ -233,6 +233,10 @@
   - [预览 1280×800](screenshots/task-10-workbench-preview-1280x800.png)
   - [源码 1280×800](screenshots/task-10-workbench-source-1280x800.png)
   - [工作台 1440×900](screenshots/task-10-workbench-1440x900.png)
+- 后续修复：
+  - 输入区按钮在运行中保持单行，不被压缩；提示文案在空间不足时截断
+  - [修复后按钮截图](screenshots/ui-fix-composer-buttons-1280x800.png)
+
 ## 任务 11：端到端验证与交付文档
 
 - 端到端测试：通过

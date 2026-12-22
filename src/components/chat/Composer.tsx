@@ -60,11 +60,11 @@ export function Composer({
         disabled={disabled}
         className="w-full resize-none bg-transparent px-2 py-1 text-sm leading-6 text-cream-100 placeholder:text-graphite-600 focus:outline-none disabled:cursor-not-allowed"
       />
-      <div className="flex items-center justify-between gap-2 px-1">
-        <span className="text-[11px] text-graphite-300">
+      <div className="flex min-w-0 items-center justify-between gap-2 px-1">
+        <span className="min-w-0 flex-1 truncate text-[11px] text-graphite-300">
           Enter 提交 · Shift+Enter 换行
         </span>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {isRunning ? (
             <Button
               variant="secondary"
