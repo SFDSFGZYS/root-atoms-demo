@@ -22,6 +22,12 @@ describe("Agent schema", () => {
     ).toThrow();
   });
 
+  it("LeadOutputSchema 为缺失的 versionTitle 补默认值", () => {
+    const withoutTitle = { ...validLead };
+    delete (withoutTitle as { versionTitle?: string }).versionTitle;
+
+    expect(LeadOutputSchema.parse(withoutTitle).versionTitle).toBe("新版本");
+  });
   it("ArchitectOutputSchema 要求三个不同文件", () => {
     const duplicate = {
       ...validPlan,
@@ -55,3 +61,5 @@ describe("Agent schema", () => {
     ).toThrow();
   });
 });
+
+

@@ -13,6 +13,22 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "操作失败，请重试";
 }
 
+let initialProjectsPromise: Promise<ProjectSummary[]> | null = null;
+
+function loadInitialProjects(): Promise<ProjectSummary[]> {
+  if (!initialProjectsPromise) {
+    initialProjectsPromise = apiRequest<{ projects: ProjectSummary[] }>(
+      "/api/projects"
+    )
+      .then((data) => data.projects)
+      .catch((error) => {
+        initialProjectsPromise = null;
+        throw error;
+      });
+  }
+
+  return initialProjectsPromise;
+}
 export function useProject() {
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
@@ -45,12 +61,10 @@ export function useProject() {
 
     void (async () => {
       try {
-        const data = await apiRequest<{ projects: ProjectSummary[] }>(
-          "/api/projects"
-        );
+        const nextProjects = await loadInitialProjects();
 
         if (active) {
-          setProjects(data.projects);
+          setProjects(nextProjects);
         }
       } catch (loadError) {
         if (active) {
@@ -72,6 +86,7 @@ export function useProject() {
     const requestId = requestRef.current + 1;
     requestRef.current = requestId;
     setSelectedProjectId(projectId);
+    window.localStorage.setItem("mica:selectedProjectId", projectId);
     setDetailLoading(true);
     setError(null);
 
@@ -100,6 +115,26 @@ export function useProject() {
       }
     }
   }, []);
+
+  useEffect(() => {
+    if (loading || selectedProjectId || projects.length === 0) {
+      return;
+    }
+
+    const storedProjectId = window.localStorage.getItem(`mica:selectedProjectId`);
+
+    if (!storedProjectId) {
+      return;
+    }
+
+    if (projects.some((project) => project.id === storedProjectId)) {
+      queueMicrotask(() => {
+        void selectProject(storedProjectId);
+      });
+    } else {
+      window.localStorage.removeItem("mica:selectedProjectId");
+    }
+  }, [loading, projects, selectedProjectId, selectProject]);
 
   const refreshDetail = useCallback(async () => {
     if (!selectedProjectId) {
@@ -178,6 +213,7 @@ export function useProject() {
         await loadProjects();
 
         if (projectId === selectedProjectId) {
+          window.localStorage.removeItem("mica:selectedProjectId");
           setSelectedProjectId(null);
           setDetail(null);
           setSelectedVersionId(null);
@@ -217,6 +253,8 @@ export function useProject() {
   }, []);
 
   const clearSelection = useCallback(() => {
+    requestRef.current += 1;
+    window.localStorage.removeItem("mica:selectedProjectId");
     setSelectedProjectId(null);
     setDetail(null);
     setSelectedVersionId(null);
@@ -246,5 +284,16 @@ export function useProject() {
     clearError,
   };
 }
+
+
+
+
+
+
+
+
+
+
+
 
 

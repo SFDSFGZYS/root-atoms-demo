@@ -1,0 +1,129 @@
+# Mica 部署说明
+
+Mica 是单仓库、单部署单元的 Next.js 应用。主部署目标为 EdgeOne Makers Free，备用目标为 Vercel Hobby。核心业务逻辑不依赖平台专属存储、队列、Cron 或认证服务。
+
+## 环境变量
+
+在部署平台配置以下环境变量，不要提交到 Git：
+
+```env
+SUPABASE_URL=
+SUPABASE_SERVICE_ROLE_KEY=
+DEEPSEEK_API_KEY=
+DEEPSEEK_BASE_URL=https://api.deepseek.com
+DEEPSEEK_MODEL=deepseek-flash
+VISITOR_HASH_SECRET=
+VISITOR_DAILY_LIMIT=20
+GLOBAL_DAILY_LIMIT=200
+```
+
+注意：
+
+- `SUPABASE_SERVICE_ROLE_KEY` 使用 Supabase 新版 `sb_secret_...` 密钥，不要使用 `sb_publishable_...`。
+- `VISITOR_HASH_SECRET` 一旦投入使用不要随意更换，否则已有访客会被视为新访客。
+- 不使用任何 `NEXT_PUBLIC_` 密钥变量。
+
+## EdgeOne Makers
+
+1. 在 EdgeOne Makers 中导入 GitHub 仓库。
+2. 构建命令设置为：
+
+```bash
+pnpm build
+```
+
+3. 输出目录设置为：
+
+```text
+.next
+```
+
+4. 配置上述环境变量。
+5. 部署后检查：
+
+```text
+GET /api/health -> {"ok":true}
+GET /api/projects -> {"projects":[]}
+POST /api/projects -> 201
+POST /api/projects/:id/runs -> application/x-ndjson
+```
+
+6. 实测 NDJSON 流能否持续输出，以及 90 秒模型调用是否会被平台提前中断。
+7. 在中国大陆网络环境下访问，记录首屏时间和流式响应表现。
+
+如果流式响应或超时限制不满足要求，临时将 Vercel 作为主链接，并记录原因。
+
+## Vercel 备用
+
+1. 导入同一 GitHub 仓库。
+2. 函数区域设置为 `hkg1`。
+3. 配置相同环境变量。
+4. 不使用 Vercel 专属存储、Cron 或队列。
+5. 部署后重复上述健康检查和流式验证。
+
+## 构建与运行
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build
+pnpm start
+```
+
+本地生产验证：
+
+```bash
+pnpm build
+pnpm start
+```
+
+## 流式响应注意事项
+
+- 运行接口返回 `application/x-ndjson`。
+- 响应头包含 `Cache-Control: no-store` 和 `X-Accel-Buffering: no`。
+- 每个事件先写入 `run_events`，再发送到客户端。
+- 客户端断开后，服务端仍会尝试更新运行状态；刷新项目详情时会把残留 `running` 标记为 `interrupted`。
+- 代理或平台如果缓冲响应，会导致客户端长时间看不到阶段事件，需要在平台侧关闭缓冲。
+
+## 模型调用
+
+- Base URL：`https://api.deepseek.com`。
+- Model：`deepseek-flash`。
+- 单次调用超时 90 秒。
+- 408、409、429、5xx 和网络错误最多重试一次。
+- 非法 JSON 和 schema 不匹配最多重试一次。
+- 不在日志中记录 API Key、Cookie 或完整模型输出。
+
+## 数据库
+
+- 在 Supabase SQL Editor 执行 `supabase/migrations/0001_init.sql`。
+- 所有表启用 RLS，浏览器不直接访问 Supabase。
+- 服务端使用 service role 访问数据。
+- 部署前运行：
+
+```bash
+pnpm db:smoke
+```
+
+## 平台能力边界
+
+MVP 不使用：
+
+- 平台专属对象存储；
+- 平台专属队列；
+- 平台专属 Cron；
+- 平台专属认证服务；
+- 边缘专属数据库。
+
+如果需要迁移到 EdgeOne Cloud Functions 或其他平台，保持同源 `/api/...` HTTP 契约不变。
+
+## 上线检查清单
+
+- [ ] `/api/health` 返回 `{"ok":true}`。
+- [ ] 首次访问会设置 `mica_visitor` HttpOnly Cookie。
+- [ ] 创建项目、生成版本、继续修改、回退和刷新恢复可用。
+- [ ] NDJSON 流持续输出，没有长时间空白。
+- [ ] 90 秒模型调用不会被平台提前中断。
+- [ ] 生成应用无法读取宿主 Cookie 或加载外部资源。
+- [ ] 访客 B 无法读取访客 A 的项目。
+- [ ] 每日额度上限生效。
+- [ ] 日志中没有 API Key、Cookie 或完整提示词。

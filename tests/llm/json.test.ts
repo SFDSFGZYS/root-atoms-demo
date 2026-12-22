@@ -14,9 +14,15 @@ describe("parseJsonText", () => {
     expect(parseJsonText('```JSON\n{"ok":true}\n```')).toEqual({ ok: true });
   });
 
+  it("解析前后带说明文字的 JSON", () => {
+    expect(
+      parseJsonText('这是结果：\n```json\n{"ok":true}\n```\n以上。')
+    ).toEqual({ ok: true });
+  });
   it("拒绝非 JSON 文本", () => {
     expect(() => parseJsonText("这不是 JSON")).toThrow(
       "模型没有返回合法 JSON"
     );
   });
 });
+

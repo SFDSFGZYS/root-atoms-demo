@@ -2,7 +2,18 @@
 
 Mica 是一个通用 AI 应用构建 Agent 工作台。用户在项目对话中描述想构建的系统，Agent 团队完成任务简报、架构规划、代码生成、校验修复，并交付一个带实时预览的命名版本。后续对话基于用户选定的版本继续修改，而不是从头重写。
 
-当前仓库处于 MVP 实施阶段，本 README 会随任务推进持续更新。
+![Mica 工作台](docs/verification/screenshots/task-11-e2e-final-1280x800.png)
+
+## 功能
+
+- 项目列表、创建、重命名和删除。
+- 持久化项目对话和真实 Agent 活动时间线。
+- 匿名访客归属，无需注册登录。
+- Lead、Architect、Engineer、Reviewer 四个真实模型阶段。
+- 生成应用的安全沙箱预览和源码查看。
+- 命名版本、版本历史、任意版本继续修改和回退。
+- 失败运行保留错误信息，不覆盖最后一个可用版本。
+- 桌面端三栏工作台，目标分辨率 `1280x800` 及以上。
 
 ## 技术栈
 
@@ -24,6 +35,56 @@ pnpm dev
 
 打开 `http://localhost:3000`。`.env.local` 中的密钥只允许放在本地或部署环境变量中，不得提交。
 
+## 环境变量
+
+| 变量 | 说明 |
+| --- | --- |
+| `SUPABASE_URL` | Supabase Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase `sb_secret_...` 服务端密钥 |
+| `DEEPSEEK_API_KEY` | DeepSeek API Key |
+| `DEEPSEEK_BASE_URL` | 默认 `https://api.deepseek.com` |
+| `DEEPSEEK_MODEL` | 默认 `deepseek-flash` |
+| `VISITOR_HASH_SECRET` | 访客令牌 HMAC 密钥，生成后不要随意更换 |
+| `VISITOR_DAILY_LIMIT` | 每位访客每日生成次数，默认 20 |
+| `GLOBAL_DAILY_LIMIT` | 全站每日生成次数，默认 200 |
+
+生成 `VISITOR_HASH_SECRET`：
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
+
+## Supabase 配置
+
+1. 在 <https://supabase.com/dashboard> 创建 Free 项目，Region 建议选择 Singapore。
+2. 在 **Project Settings → API** 复制 Project URL 和 `sb_secret_...` 密钥。
+3. 打开 **SQL Editor**，执行 `supabase/migrations/0001_init.sql`。
+4. 运行数据库冒烟测试：
+
+```powershell
+pnpm db:smoke
+```
+
+预期输出：
+
+```text
+✓ 六张表均可访问
+✓ create_project_version 连续创建版本号为 1、2
+✓ consume_quota 在额度用尽时返回 -1
+✓ 测试数据已清理
+数据库冒烟测试通过
+```
+
+## DeepSeek 配置
+
+在 `.env.local` 中填写 `DEEPSEEK_API_KEY`。运行一次真实 Lead 调用：
+
+```powershell
+pnpm llm:smoke
+```
+
+脚本只输出是否通过 schema 校验、耗时和错误码，不打印完整提示词或密钥。
+
 ## 常用脚本
 
 | 命令 | 说明 |
@@ -32,24 +93,69 @@ pnpm dev
 | `pnpm build` | 生产构建 |
 | `pnpm start` | 启动生产服务器 |
 | `pnpm lint` | 运行 ESLint |
-| `pnpm typecheck` | 运行 TypeScript 类型检查 |
+| `pnpm typecheck` | 生成 Next.js 类型并运行 TypeScript 检查 |
 | `pnpm test` | 运行 Vitest 单元测试 |
 | `pnpm test:e2e` | 运行 Playwright 端到端测试 |
+| `pnpm db:smoke` | 真实数据库冒烟测试 |
+| `pnpm llm:smoke` | 真实 DeepSeek Lead 冒烟测试 |
 
-## 目录结构
+## 架构摘要
 
 ```text
-src/
-  app/                 页面、布局和薄 Route Handler
-  components/          仅客户端 UI
-  lib/contracts/       前后端共享的 Zod 契约和 DTO
-  server/              仅服务端模块
-docs/                  产品、架构和实施计划
-tests/                 单元测试和端到端测试
-supabase/              数据库迁移
+Browser (desktop)
+  |
+  | same-origin HTTPS
+  v
+Next.js App Router
+  |- React UI
+  |- Route Handlers /api/...
+  |- Server-only services
+       |- DeepSeek API (server to server)
+       |- Supabase Postgres (server to server)
+       |- Generated preview sandbox (browser iframe)
 ```
 
-详细的产品范围见 `docs/PRD.md`，技术边界见 `docs/ARCHITECTURE.md`，任务拆解见 `docs/superpowers/plans/2026-12-21-mica-mvp.md`。
+- `src/app/api` 只负责 HTTP 解析、访客身份和响应。
+- `src/server/services` 承载项目、运行、版本和预览业务逻辑。
+- `src/server/repositories` 只做 Supabase 数据访问，并按访客隔离。
+- `src/lib/contracts` 放前后端共享的 Zod 契约和 DTO。
+- 客户端组件不导入 `src/server`。
+
+## 安全边界
+
+- DeepSeek 和 Supabase 密钥只存在于服务端环境变量。
+- 访客 Cookie 使用 `HttpOnly`、`SameSite=Lax`，生产环境加 `Secure`；服务端只保存 HMAC hash。
+- 所有项目、版本、运行和事件查询按当前访客隔离。
+- 生成应用只能使用自包含的 HTML、CSS 和 JavaScript。
+- 生成应用在无 `allow-same-origin` 的沙箱 iframe 中运行，并注入 CSP。
+- 保存版本前执行结构、大小、JavaScript 语法和外部资源校验。
+- 失败运行不保存半成品版本，不覆盖最后一个可用版本。
+- 每位访客和全站都有每日生成上限。
+
+## 验证
+
+```powershell
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm test:e2e
+pnpm db:smoke
+pnpm llm:smoke
+```
+
+端到端测试覆盖：
+
+- 创建项目并生成可预览版本；
+- 继续修改生成版本 2；
+- 版本 1 仍可打开；
+- 回退创建版本 3；
+- 刷新后项目、版本和当前版本仍然存在；
+- 访客 B 看不到访客 A 的项目；
+- 生成脚本无法读取宿主 Cookie；
+- 预览 iframe 使用 `allow-scripts allow-forms`，不包含 `allow-same-origin`。
+
+详细验证记录和截图见 [docs/verification/README.md](docs/verification/README.md)。
 
 ## 当前进度
 
@@ -63,10 +169,11 @@ supabase/              数据库迁移
 - [x] 任务 8：生成物校验与预览组装
 - [x] 任务 9：运行管线与流式 API
 - [x] 任务 10：桌面工作台 UI
-- [ ] 任务 11：端到端验证与交付文档
+- [x] 任务 11：端到端验证与交付文档
 
+## 已知限制与下一步
 
-
-
-
-
+- EdgeOne Makers 和 Vercel 的实际部署尚未执行，需要按 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) 配置环境变量后验证 NDJSON 流和 90 秒超时。
+- 真实模型输出存在偶发性，当前对非法 JSON 和 schema 不匹配各重试一次；持续失败会返回 `INVALID_MODEL_OUTPUT`，不会保存半成品版本。
+- 运行队列、停止后继续、预览错误 Resolve、版本差异视图和受控工具桥接属于后续优先级。
+- 生成应用数据目前保存在浏览器本地，不写入宿主数据库。

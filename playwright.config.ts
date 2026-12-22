@@ -14,7 +14,7 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: { browserName: "chromium" },
+      use: { browserName: "chromium", channel: "chrome" },
     },
   ],
   webServer: {
@@ -24,3 +24,4 @@ export default defineConfig({
     timeout: 120_000,
   },
 });
+

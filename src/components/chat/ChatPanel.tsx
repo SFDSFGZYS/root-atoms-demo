@@ -76,6 +76,7 @@ function messageContent(event: RunEvent): string {
 
 export function ChatPanel({
   project,
+  loading,
   selectedVersionId,
   livePrompt,
   liveEvents,
@@ -89,6 +90,7 @@ export function ChatPanel({
   onRestoreVersion,
 }: {
   project: ProjectDetail | null;
+  loading: boolean;
   selectedVersionId: string | null;
   livePrompt: string | null;
   liveEvents: RunStreamEvent[];
@@ -264,6 +266,7 @@ export function ChatPanel({
       <div className="border-t border-graphite-800 p-3">
         <Composer
           value={draft}
+          disabled={loading}
           onChange={setDraft}
           onSubmit={submit}
           onStop={onStop}
@@ -277,6 +280,8 @@ export function ChatPanel({
     </section>
   );
 }
+
+
 
 
 

@@ -174,6 +174,7 @@ export default function Home() {
   const chat = (
     <ChatPanel
       project={project.detail}
+      loading={project.loading}
       selectedVersionId={project.selectedVersionId}
       livePrompt={run.currentPrompt}
       liveEvents={run.events}
@@ -276,6 +277,8 @@ export default function Home() {
 
   return <AppShell sidebar={sidebar} chat={chat} workspace={workspace} />;
 }
+
+
 
 
 

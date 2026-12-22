@@ -26,11 +26,12 @@
 | 任务 3：数据库迁移与 Supabase 客户端 | 迁移结构测试、真实数据库冒烟、残留数据检查 | 通过 | 8 个测试；冒烟通过；残留 0 |
 | 任务 4：访客会话与限流 | 访客 hash、Cookie、额度测试、lint、类型检查 | 通过 | 13 个测试；Cookie/接口截图已在任务 5 补充 |
 | 任务 5：项目 API | 访客隔离、服务、Route Handler、真实 API 截图、Cookie 属性检查 | 通过 | [健康检查](screenshots/task-05-health.png)、[空项目列表](screenshots/task-05-projects-empty.png)、[项目列表](screenshots/task-05-projects-list.png)、[项目详情](screenshots/task-05-project-detail.png)、[访客隔离 404](screenshots/task-05-project-isolation-404.png) |
-| 任务 6：DeepSeek 客户端与 JSON 解析 | 模拟 fetch、JSON 解析、超时与重试测试 | 通过 | 14 个测试；覆盖非法 JSON、超时、500 重试和网络错误 |
+| 任务 6：DeepSeek 客户端与 JSON 解析 | 模拟 fetch、JSON 解析、超时与重试测试 | 通过 | 任务 6 覆盖非法 JSON、超时和 500 重试；任务 11 增加非法 JSON 重试与解析说明文字兼容 |
 | 任务 7：Agent 阶段与提示词 | 四阶段 schema、提示词、模拟 chat 测试 | 通过 | 11 个测试；覆盖 Lead、Architect、Engineer、Reviewer |
 | 任务 8：生成物校验与预览组装 | 校验器、预览组装、沙箱常量测试 | 通过 | 18 个测试；覆盖外部资源、语法错误、大小限制和 CSP |
 | 任务 9：运行管线与流式 API | 管线、NDJSON、运行和回退 Route Handler 测试 | 通过 | 13 个测试；覆盖修复、失败不保存版本和流式输出 |
 | 任务 10：桌面工作台 UI | NDJSON、组件、布局、真实浏览器截图 | 通过 | [空状态](screenshots/task-10-workbench-empty-1280x800.png)、[预览](screenshots/task-10-workbench-preview-1280x800.png)、[源码](screenshots/task-10-workbench-source-1280x800.png)、[1440×900](screenshots/task-10-workbench-1440x900.png) |
+| 任务 11：端到端验证与交付文档 | 真实模型端到端、数据库与模型冒烟、完整质量门禁 | 通过 | [端到端最终截图](screenshots/task-11-e2e-final-1280x800.png)；2 个 E2E 测试通过；137 个单元测试通过 |
 
 ## 任务 1：脚手架与工程基线
 
@@ -135,6 +136,7 @@
 - `pnpm typecheck`：通过
 - `pnpm build`：通过
 - 说明：本任务使用模拟 `fetch`，不调用真实模型；真实模型冒烟在任务 11 执行
+- 后续增强：模型前后附带说明文字时可提取 JSON 对象；非法 JSON 或 schema 不匹配会重试一次
 ## 任务 7：Agent 阶段与提示词
 
 - Lead 测试：通过
@@ -157,6 +159,7 @@
 - `pnpm typecheck`：通过
 - `pnpm build`：通过
 - 说明：本任务使用模拟 chat 函数，不调用真实模型；真实模型冒烟在任务 11 执行
+- 后续增强：真实模型输出存在偶发字段偏差，Agent schema 丢弃未知字段并为缺失的 versionTitle 提供默认值，提示词补充严格字段示例
 ## 任务 8：生成物校验与预览组装
 
 - 校验器测试：通过
@@ -230,6 +233,38 @@
   - [预览 1280×800](screenshots/task-10-workbench-preview-1280x800.png)
   - [源码 1280×800](screenshots/task-10-workbench-source-1280x800.png)
   - [工作台 1440×900](screenshots/task-10-workbench-1440x900.png)
+## 任务 11：端到端验证与交付文档
+
+- 端到端测试：通过
+  - 创建项目并生成可预览版本；
+  - 继续修改生成版本 2；
+  - 版本 1 仍可打开；
+  - 回退创建版本 3；
+  - 刷新后项目、版本和当前版本仍然存在；
+  - 访客 B 看不到访客 A 的项目；
+  - 生成脚本无法读取宿主 Cookie；
+  - 预览 iframe 使用 `allow-scripts allow-forms`，不包含 `allow-same-origin`
+- 完整单元测试：19 个测试文件、137 个测试通过
+- `pnpm lint`：通过
+- `pnpm typecheck`：通过
+- `pnpm build`：通过
+- `pnpm db:smoke`：通过
+  - 六张表均可访问
+  - `create_project_version` 连续创建版本号 1、2
+  - `consume_quota` 额度用尽返回 -1
+  - 测试数据已清理
+- `pnpm llm:smoke`：通过
+  - `lead_ok=true`
+  - 耗时约 2 秒
+  - 输出通过 Lead schema 校验
+- 最终界面截图：[task-11-e2e-final-1280x800.png](screenshots/task-11-e2e-final-1280x800.png)
+- 交付文档：
+  - [README.md](../../README.md)
+  - [docs/DEPLOYMENT.md](../DEPLOYMENT.md)
+- 已知限制：
+  - EdgeOne Makers 和 Vercel 部署尚未执行，需要按部署文档配置环境变量后验证 NDJSON 流和 90 秒超时；
+  - DeepSeek `deepseek-flash` 真实输出存在偶发格式偏差，当前对非法 JSON 和 schema 不匹配各重试一次；
+  - 生成应用数据保存在浏览器本地，不写入宿主数据库。
 ## 后续约定
 
 从任务 5 开始，每个任务结束后补充：
@@ -238,6 +273,8 @@
 - 数据库或接口验证结果
 - 有界面时提供 `1280x800` 截图；布局任务额外提供 `1440x900` 截图
 - 截图路径和文件名写入本文件
+
+
 
 
 

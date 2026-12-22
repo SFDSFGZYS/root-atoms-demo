@@ -98,19 +98,32 @@ export async function chatJson<T>(
     }
 
     if (response.ok) {
-      const content = await readContent(response);
-      const parsed = parseJsonText(content);
-      const result = schema.safeParse(parsed);
+      try {
+        const content = await readContent(response);
+        const parsed = parseJsonText(content);
+        const result = schema.safeParse(parsed);
 
-      if (!result.success) {
-        throw new AppError(
-          "INVALID_MODEL_OUTPUT",
-          "模型输出不符合预期结构",
-          502
-        );
+        if (!result.success) {
+          throw new AppError(
+            "INVALID_MODEL_OUTPUT",
+            "模型输出不符合预期结构",
+            502
+          );
+        }
+
+        return result.data;
+      } catch (error) {
+        if (
+          error instanceof AppError &&
+          error.code === "INVALID_MODEL_OUTPUT" &&
+          attempt === 0
+        ) {
+          await delay(retryDelay);
+          continue;
+        }
+
+        throw error;
       }
-
-      return result.data;
     }
 
     if (attempt === 0 && shouldRetryStatus(response.status)) {

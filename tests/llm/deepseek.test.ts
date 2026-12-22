@@ -162,6 +162,16 @@ describe("chatJson", () => {
     });
   });
 
+  it("第一次非法 JSON、第二次成功时重试一次", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(completionResponse("这不是 JSON"))
+      .mockResolvedValueOnce(completionResponse('{"ok":true}'));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(chatJson(input, schema)).resolves.toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
   it("schema 不匹配抛出 INVALID_MODEL_OUTPUT", async () => {
     const fetchMock = vi
       .fn()
@@ -209,3 +219,4 @@ describe("chatJson", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
