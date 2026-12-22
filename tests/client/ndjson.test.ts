@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { readNdjsonStream } from "@/lib/client/ndjson";
+
+const uuid = "11111111-1111-4111-8111-111111111111";
+
+function responseOf(chunks: string[]): Response {
+  const encoder = new TextEncoder();
+
+  return new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const chunk of chunks) {
+          controller.enqueue(encoder.encode(chunk));
+        }
+
+        controller.close();
+      },
+    })
+  );
+}
+
+describe("readNdjsonStream", () => {
+  it("按行解析跨 chunk 的 NDJSON", async () => {
+    const events: unknown[] = [];
+    const response = responseOf([
+      `{"type":"run","runId":"${uuid}","status":"running","stage":"lead"}\n{"type":"stage"`,
+      `,"agent":"lead","status":"started","title":"分析需求"}\n`,
+    ]);
+
+    await readNdjsonStream(response, (event) => events.push(event));
+
+    expect(events).toHaveLength(2);
+    expect(events[0]).toMatchObject({ type: "run", status: "running" });
+    expect(events[1]).toMatchObject({ type: "stage", agent: "lead" });
+  });
+
+  it("忽略未知事件类型", async () => {
+    const events: unknown[] = [];
+    const response = responseOf([
+      `{"type":"future_event","title":"未来事件"}\n`,
+      `{"type":"message","agent":"lead","content":"任务简报"}\n`,
+    ]);
+
+    await readNdjsonStream(response, (event) => events.push(event));
+
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ type: "message" });
+  });
+
+  it("拒绝非法 JSON", async () => {
+    const response = responseOf(["这不是 JSON\n"]);
+
+    await expect(
+      readNdjsonStream(response, () => undefined)
+    ).rejects.toThrow("运行流包含非法 JSON");
+  });
+});
+

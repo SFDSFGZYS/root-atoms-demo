@@ -1,1 +1,1 @@
-export const PREVIEW_SANDBOX = "allow-scripts allow-forms";
+export { PREVIEW_SANDBOX } from "@/lib/contracts/preview";

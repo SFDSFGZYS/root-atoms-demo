@@ -1,0 +1,250 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { apiRequest } from "@/lib/client/api";
+import type {
+  Project,
+  ProjectDetail,
+  ProjectSummary,
+} from "@/lib/contracts/project";
+import type { Version } from "@/lib/contracts/version";
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "操作失败，请重试";
+}
+
+export function useProject() {
+  const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
+    null
+  );
+  const [detail, setDetail] = useState<ProjectDetail | null>(null);
+  const [selectedVersionId, setSelectedVersionId] = useState<string | null>(
+    null
+  );
+  const [loading, setLoading] = useState(true);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const requestRef = useRef(0);
+
+  const loadProjects = useCallback(async () => {
+    try {
+      const data = await apiRequest<{ projects: ProjectSummary[] }>(
+        "/api/projects"
+      );
+      setProjects(data.projects);
+      return data.projects;
+    } catch (loadError) {
+      setError(errorMessage(loadError));
+      throw loadError;
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    void (async () => {
+      try {
+        const data = await apiRequest<{ projects: ProjectSummary[] }>(
+          "/api/projects"
+        );
+
+        if (active) {
+          setProjects(data.projects);
+        }
+      } catch (loadError) {
+        if (active) {
+          setError(errorMessage(loadError));
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const selectProject = useCallback(async (projectId: string) => {
+    const requestId = requestRef.current + 1;
+    requestRef.current = requestId;
+    setSelectedProjectId(projectId);
+    setDetailLoading(true);
+    setError(null);
+
+    try {
+      const nextDetail = await apiRequest<ProjectDetail>(
+        `/api/projects/${projectId}`
+      );
+
+      if (requestRef.current !== requestId) {
+        return;
+      }
+
+      setDetail(nextDetail);
+      setSelectedVersionId(nextDetail.versions[0]?.id ?? null);
+    } catch (loadError) {
+      if (requestRef.current !== requestId) {
+        return;
+      }
+
+      setError(errorMessage(loadError));
+      setDetail(null);
+      setSelectedVersionId(null);
+    } finally {
+      if (requestRef.current === requestId) {
+        setDetailLoading(false);
+      }
+    }
+  }, []);
+
+  const refreshDetail = useCallback(async () => {
+    if (!selectedProjectId) {
+      return;
+    }
+
+    const requestId = requestRef.current;
+
+    try {
+      const nextDetail = await apiRequest<ProjectDetail>(
+        `/api/projects/${selectedProjectId}`
+      );
+
+      if (requestRef.current !== requestId) {
+        return;
+      }
+
+      setDetail(nextDetail);
+      setSelectedVersionId((current) =>
+        current && nextDetail.versions.some((version) => version.id === current)
+          ? current
+          : nextDetail.versions[0]?.id ?? null
+      );
+    } catch (loadError) {
+      if (requestRef.current === requestId) {
+        setError(errorMessage(loadError));
+      }
+    }
+  }, [selectedProjectId]);
+
+  const createProject = useCallback(
+    async (prompt: string, name?: string | null) => {
+      try {
+        const data = await apiRequest<{ project: Project }>(
+          "/api/projects",
+          {
+            method: "POST",
+            body: JSON.stringify({ prompt, name: name ?? null }),
+          }
+        );
+        await loadProjects();
+        await selectProject(data.project.id);
+        return data.project;
+      } catch (createError) {
+        setError(errorMessage(createError));
+        throw createError;
+      }
+    },
+    [loadProjects, selectProject]
+  );
+
+  const renameProject = useCallback(
+    async (projectId: string, name: string) => {
+      try {
+        await apiRequest(`/api/projects/${projectId}`, {
+          method: "PATCH",
+          body: JSON.stringify({ name }),
+        });
+        await loadProjects();
+
+        if (projectId === selectedProjectId) {
+          await refreshDetail();
+        }
+      } catch (renameError) {
+        setError(errorMessage(renameError));
+        throw renameError;
+      }
+    },
+    [loadProjects, refreshDetail, selectedProjectId]
+  );
+
+  const deleteProject = useCallback(
+    async (projectId: string) => {
+      try {
+        await apiRequest(`/api/projects/${projectId}`, { method: "DELETE" });
+        await loadProjects();
+
+        if (projectId === selectedProjectId) {
+          setSelectedProjectId(null);
+          setDetail(null);
+          setSelectedVersionId(null);
+        }
+      } catch (deleteError) {
+        setError(errorMessage(deleteError));
+        throw deleteError;
+      }
+    },
+    [loadProjects, selectedProjectId]
+  );
+
+  const restoreVersion = useCallback(
+    async (versionId: string) => {
+      if (!selectedProjectId) {
+        throw new Error("未选择项目");
+      }
+
+      try {
+        const data = await apiRequest<{ version: Version }>(
+          `/api/projects/${selectedProjectId}/versions/${versionId}/restore`,
+          { method: "POST" }
+        );
+        await refreshDetail();
+        setSelectedVersionId(data.version.id);
+        return data.version;
+      } catch (restoreError) {
+        setError(errorMessage(restoreError));
+        throw restoreError;
+      }
+    },
+    [refreshDetail, selectedProjectId]
+  );
+
+  const selectVersion = useCallback((versionId: string) => {
+    setSelectedVersionId(versionId);
+  }, []);
+
+  const clearSelection = useCallback(() => {
+    setSelectedProjectId(null);
+    setDetail(null);
+    setSelectedVersionId(null);
+    setError(null);
+  }, []);
+
+  const clearError = useCallback(() => {
+    setError(null);
+  }, []);
+
+  return {
+    projects,
+    selectedProjectId,
+    detail,
+    selectedVersionId,
+    loading,
+    detailLoading,
+    error,
+    selectProject,
+    refreshDetail,
+    createProject,
+    renameProject,
+    deleteProject,
+    restoreVersion,
+    selectVersion,
+    clearSelection,
+    clearError,
+  };
+}
+
+

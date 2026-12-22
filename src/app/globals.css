@@ -8,8 +8,13 @@
   --color-graphite-600: #4a4f54;
   --color-graphite-300: #9aa0a4;
   --color-cream-100: #f2ede4;
+  --color-ember-400: #f08a4f;
   --color-ember-500: #e8793a;
+  --color-ember-600: #c95f2a;
+  --color-mint-300: #a7ecd2;
   --color-mint-400: #6fd6b0;
+  --color-danger: #f87171;
+  --color-canvas: #f5f1e8;
 }
 
 :root {
@@ -22,6 +27,8 @@ body {
 }
 
 body {
+  min-width: 1280px;
+  overflow-x: auto;
   background: var(--color-graphite-950);
   color: var(--color-cream-100);
   font-family:
@@ -38,4 +45,33 @@ body {
 
 ::selection {
   background: color-mix(in srgb, var(--color-ember-500) 45%, transparent);
+}
+
+.workbench {
+  display: grid;
+  grid-template-columns: 248px 400px minmax(0, 1fr);
+  height: 100vh;
+  min-height: 100vh;
+  min-width: 1280px;
+  overflow: hidden;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-graphite-600) transparent;
+}
+
+button,
+textarea,
+select,
+input {
+  font: inherit;
+}
+
+button:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--color-ember-500);
+  outline-offset: 2px;
 }

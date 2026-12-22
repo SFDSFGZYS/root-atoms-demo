@@ -1,13 +1,283 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Copy, Monitor, RefreshCw, Smartphone, Tablet } from "lucide-react";
+import { AppShell } from "@/components/layout/AppShell";
+import { ProjectSidebar } from "@/components/projects/ProjectSidebar";
+import { ChatPanel } from "@/components/chat/ChatPanel";
+import { PreviewPane, type DeviceWidth } from "@/components/preview/PreviewPane";
+import { SourcePane } from "@/components/source/SourcePane";
+import { VersionSelect } from "@/components/versions/VersionSelect";
+import { IconButton } from "@/components/ui/IconButton";
+import { Tabs } from "@/components/ui/Tabs";
+import { useProject } from "@/hooks/useProject";
+import { useRunStream } from "@/hooks/useRunStream";
+import type { GeneratedFiles } from "@/lib/contracts/version";
+
+type WorkspaceTab = "preview" | "source";
+
 export default function Home() {
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-3 px-8">
-      <span className="text-xs font-semibold tracking-[0.3em] text-ember-500 uppercase">
-        Mica
-      </span>
-      <h1 className="text-2xl font-semibold text-cream-100">Mica 正在准备中</h1>
-      <p className="max-w-md text-center text-sm leading-6 text-graphite-300">
-        工程基线已就绪，工作台将在后续任务中逐步接入项目、对话、版本和预览。
-      </p>
-    </main>
+  const project = useProject();
+  const run = useRunStream();
+  const [tab, setTab] = useState<WorkspaceTab>("preview");
+  const [device, setDevice] = useState<DeviceWidth>("desktop");
+  const [sourceFile, setSourceFile] =
+    useState<keyof GeneratedFiles>("index.html");
+  const [previewKey, setPreviewKey] = useState(0);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [composerFocus, setComposerFocus] = useState(0);
+
+  const selectedVersion =
+    project.detail?.versions.find(
+      (version) => version.id === project.selectedVersionId
+    ) ??
+    project.detail?.versions[0] ??
+    null;
+  const files = selectedVersion?.files ?? null;
+
+  const liveStage = useMemo(() => {
+    for (let index = run.events.length - 1; index >= 0; index -= 1) {
+      const event = run.events[index];
+
+      if (event.type === "stage") {
+        return event.title;
+      }
+
+      if (event.type === "run") {
+        return event.stage;
+      }
+    }
+
+    return null;
+  }, [run.events]);
+
+  const handleSelectProject = (projectId: string) => {
+    run.stop();
+    run.reset();
+    void project.selectProject(projectId);
+    setTab("preview");
+    setPreviewError(null);
+  };
+
+  const handleNewProject = () => {
+    run.stop();
+    run.reset();
+    project.clearSelection();
+    setTab("preview");
+    setPreviewError(null);
+    setComposerFocus((value) => value + 1);
+  };
+
+  const handleSubmit = async (prompt: string) => {
+    try {
+      if (!project.selectedProjectId) {
+        const created = await project.createProject(prompt);
+        await run.submit({
+          projectId: created.id,
+          prompt,
+          baseVersionId: null,
+          onSettled: () => project.selectProject(created.id),
+        });
+      } else {
+        await run.submit({
+          projectId: project.selectedProjectId,
+          prompt,
+          baseVersionId: project.selectedVersionId,
+          onSettled: () => project.refreshDetail(),
+        });
+      }
+    } catch {
+      // useProject 已记录错误，ChatPanel 会显示。
+    }
+  };
+
+  const handleStop = () => {
+    run.stop();
+    void project.refreshDetail();
+  };
+
+  const handleSelectVersion = (versionId: string) => {
+    project.selectVersion(versionId);
+    setTab("preview");
+    setPreviewError(null);
+  };
+
+  const handleContinueVersion = (versionId: string) => {
+    project.selectVersion(versionId);
+    setTab("preview");
+    setPreviewError(null);
+    setComposerFocus((value) => value + 1);
+  };
+
+  const handleRestoreVersion = async (versionId: string) => {
+    try {
+      await project.restoreVersion(versionId);
+      setTab("preview");
+      setPreviewError(null);
+    } catch {
+      // useProject 已记录错误。
+    }
+  };
+
+  const handleRename = async (projectId: string) => {
+    const current = project.projects.find((item) => item.id === projectId);
+    const name = window.prompt("新的项目名称", current?.name ?? "");
+
+    if (!name?.trim()) {
+      return;
+    }
+
+    try {
+      await project.renameProject(projectId, name.trim());
+    } catch {
+      // useProject 已记录错误。
+    }
+  };
+
+  const handleDelete = async (projectId: string) => {
+    if (!window.confirm("确定删除这个项目及其全部版本吗？此操作不可撤销。")) {
+      return;
+    }
+
+    try {
+      run.stop();
+      await project.deleteProject(projectId);
+      run.reset();
+    } catch {
+      // useProject 已记录错误。
+    }
+  };
+
+  const handleRefresh = () => {
+    setPreviewKey((value) => value + 1);
+    setPreviewError(null);
+  };
+
+  const handleCopyError = () => {
+    if (previewError) {
+      void navigator.clipboard.writeText(previewError);
+    }
+  };
+
+  const sidebar = (
+    <ProjectSidebar
+      projects={project.projects}
+      selectedProjectId={project.selectedProjectId}
+      loading={project.loading}
+      onSelect={handleSelectProject}
+      onCreate={handleNewProject}
+      onRename={(projectId) => void handleRename(projectId)}
+      onDelete={(projectId) => void handleDelete(projectId)}
+    />
   );
+
+  const chat = (
+    <ChatPanel
+      project={project.detail}
+      selectedVersionId={project.selectedVersionId}
+      livePrompt={run.currentPrompt}
+      liveEvents={run.events}
+      isRunning={run.isRunning}
+      error={run.error ?? project.error}
+      focusSignal={composerFocus}
+      onSubmit={(prompt) => void handleSubmit(prompt)}
+      onStop={handleStop}
+      onSelectVersion={handleSelectVersion}
+      onContinueVersion={handleContinueVersion}
+      onRestoreVersion={(versionId) => void handleRestoreVersion(versionId)}
+    />
+  );
+
+  const workspace = (
+    <div className="flex min-h-0 flex-col bg-graphite-950">
+      <div className="flex items-center gap-3 border-b border-graphite-800 px-4 py-2">
+        <Tabs
+          items={[
+            { id: "preview", label: "预览" },
+            { id: "source", label: "源码" },
+          ]}
+          value={tab}
+          onChange={(value) => setTab(value)}
+          ariaLabel="工作区视图"
+        />
+        <VersionSelect
+          versions={project.detail?.versions ?? []}
+          value={project.selectedVersionId}
+          onChange={(value) => {
+            if (value) {
+              handleSelectVersion(value);
+            }
+          }}
+        />
+        <div className="ml-auto flex items-center gap-1">
+          <div className="flex rounded-md border border-graphite-700 bg-graphite-900 p-0.5">
+            <IconButton
+              label="桌面宽度"
+              className={
+                device === "desktop"
+                  ? "bg-graphite-800 text-cream-100"
+                  : ""
+              }
+              onClick={() => setDevice("desktop")}
+            >
+              <Monitor size={14} />
+            </IconButton>
+            <IconButton
+              label="平板宽度"
+              className={
+                device === "tablet" ? "bg-graphite-800 text-cream-100" : ""
+              }
+              onClick={() => setDevice("tablet")}
+            >
+              <Tablet size={14} />
+            </IconButton>
+            <IconButton
+              label="手机宽度"
+              className={
+                device === "mobile" ? "bg-graphite-800 text-cream-100" : ""
+              }
+              onClick={() => setDevice("mobile")}
+            >
+              <Smartphone size={14} />
+            </IconButton>
+          </div>
+          <IconButton label="刷新预览" onClick={handleRefresh}>
+            <RefreshCw size={14} />
+          </IconButton>
+          <IconButton
+            label="复制错误"
+            onClick={handleCopyError}
+            disabled={!previewError}
+          >
+            <Copy size={14} />
+          </IconButton>
+        </div>
+      </div>
+      <div className="min-h-0 flex-1">
+        {tab === "preview" ? (
+          <PreviewPane
+            files={files}
+            device={device}
+            refreshKey={previewKey}
+            running={run.isRunning}
+            stage={liveStage}
+            onErrorChange={setPreviewError}
+          />
+        ) : (
+          <SourcePane
+            files={files}
+            selectedFile={sourceFile}
+            onSelectFile={setSourceFile}
+          />
+        )}
+      </div>
+    </div>
+  );
+
+  return <AppShell sidebar={sidebar} chat={chat} workspace={workspace} />;
 }
+
+
+
+
+
