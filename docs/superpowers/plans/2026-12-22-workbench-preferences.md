@@ -1261,7 +1261,7 @@ export function AppShell({
 })
 ```
 
-- [ ] **步骤 1：写失败测试**
+- [x] **步骤 1：写失败测试**
 
 `tests/client/sidebar-collapse.test.tsx`：
 
@@ -1355,7 +1355,7 @@ describe("侧栏偏好", () => {
 pnpm test -- tests/client/sidebar-collapse.test.tsx
 ```
 
-- [ ] **步骤 2：实现布局与侧栏组件**
+- [x] **步骤 2：实现布局与侧栏组件**
 
 `AppShell.tsx`：
 
@@ -1473,7 +1473,7 @@ onToggleCollapsed: () => void;
 
 展开态使用原有完整侧栏，并在头部增加收起按钮；收缩态不渲染项目标题、元信息、重命名/删除按钮与底部说明。
 
-- [ ] **步骤 3：接入工作台状态**
+- [x] **步骤 3：接入工作台状态**
 
 `page.tsx` 中：
 
@@ -1504,7 +1504,7 @@ return (
 );
 ```
 
-- [ ] **步骤 4：运行验证与布局截图**
+- [x] **步骤 4：运行验证与布局截图**
 
 ```powershell
 pnpm test -- tests/client/sidebar-collapse.test.tsx
@@ -1525,7 +1525,7 @@ pnpm build
 - 控制台错误 0、页面异常 0、横向溢出 0；
 - 保存 `docs/verification/screenshots/sidebar-collapsed-1280x800.png`。
 
-- [ ] **步骤 5：更新验证记录并提交**
+- [x] **步骤 5：更新验证记录并提交**
 
 ```powershell
 git add src tests docs

@@ -38,6 +38,7 @@
 | 后续体验：移除实时旅行示例 | 组件回归测试、生产构建、真实浏览器截图 | 通过 | 仅保留记账和小游戏两个离线示例；26 个测试文件、175 个测试；[初始状态截图](screenshots/examples-travel-removed-1280x800.png) |
 | 工作台偏好 1/4：中英文切换 | 字典/Provider 测试、完整质量门禁、生产构建真实浏览器 | 通过 | 28 个测试文件、179 个测试；刷新保持语言；[英文界面](screenshots/i18n-en-1280x800.png) |
 | 工作台偏好 2/4：深浅主题切换 | 主题 CSS/Provider/预览错误测试、完整质量门禁、生产构建真实浏览器 | 通过 | 31 个测试文件、182 个测试；深色/浅色刷新保持；[深色界面](screenshots/theme-dark-1280x800.png)、[浅色界面](screenshots/theme-light-1280x800.png) |
+| 工作台偏好 3/4：项目栏收缩与展开 | 侧栏组件测试、完整质量门禁、生产构建真实浏览器 | 通过 | 32 个测试文件、185 个测试；`248px`/`64px` 切换与刷新保持；[收缩态界面](screenshots/sidebar-collapsed-1280x800.png) |
 
 ## 任务 1：脚手架与工程基线
 
@@ -441,6 +442,27 @@
   - `htmlScrollWidth`、`htmlClientWidth`、`bodyScrollWidth` 均为 `1280`，无横向溢出；
   - 控制台错误 0、页面异常 0；
   - [深色界面 1280×800](screenshots/theme-dark-1280x800.png)、[浅色界面 1280×800](screenshots/theme-light-1280x800.png)。
+
+## 2026-12-22 工作台偏好设置（3/4）：项目栏收缩与展开
+
+- 实现：
+  - `AppShell` 根据 `sidebarCollapsed` 应用 `workbench-sidebar-collapsed` 类并输出 `data-sidebar-collapsed`；
+  - `globals.css` 增加收缩态网格 `64px 400px minmax(0, 1fr)`；
+  - `ProjectSidebar` 增加 `collapsed` 与 `onToggleCollapsed`，展开态头部提供收起按钮，收缩态保留品牌、展开、新建项目和项目首字符按钮；
+  - `page.tsx` 复用 `PreferencesProvider` 的 `sidebarCollapsed` 与 `toggleSidebar`，通过 `mica_sidebar_collapsed` Cookie 持久化。
+- 自动化验证：
+  - `pnpm test -- tests/client/sidebar-collapse.test.tsx`：1 个测试文件、3 个测试通过；
+  - `pnpm test`：32 个测试文件、185 个测试通过；
+  - `pnpm lint`：通过；
+  - `pnpm typecheck`：通过；
+  - `pnpm build`：通过。
+- 浏览器验证（生产构建，`1280x800`）：
+  - 展开态侧栏宽度 `248px`，收缩态宽度 `64px`，对话区保持 `400px`，工作区为 `816px`；
+  - 收缩态可点击项目徽标选中项目，展开按钮与新建项目按钮均可见；
+  - 刷新后收缩状态保持；重新展开后项目名称、状态及重命名/删除入口恢复；
+  - `htmlScrollWidth`、`htmlClientWidth`、`bodyScrollWidth` 均为 `1280`，无横向溢出；
+  - 控制台错误 0、页面异常 0、失败请求 0；
+  - [收缩态界面 1280×800](screenshots/sidebar-collapsed-1280x800.png)。
 
 ## 后续约定
 

@@ -27,7 +27,7 @@ import type { GeneratedFiles } from "@/lib/contracts/version";
 type WorkspaceTab = "preview" | "source";
 
 export default function Home() {
-  const { messages } = usePreferences();
+  const { messages, sidebarCollapsed, toggleSidebar } = usePreferences();
   const project = useProject();
   const run = useRunStream();
   const [tab, setTab] = useState<WorkspaceTab>("preview");
@@ -239,6 +239,8 @@ export default function Home() {
       projects={project.projects}
       selectedProjectId={project.selectedProjectId}
       loading={project.loading}
+      collapsed={sidebarCollapsed}
+      onToggleCollapsed={toggleSidebar}
       onSelect={handleSelectProject}
       onCreate={handleNewProject}
       onRename={(projectId) => void handleRename(projectId)}
@@ -366,7 +368,14 @@ export default function Home() {
     </div>
   );
 
-  return <AppShell sidebar={sidebar} chat={chat} workspace={workspace} />;
+  return (
+    <AppShell
+      sidebar={sidebar}
+      chat={chat}
+      workspace={workspace}
+      sidebarCollapsed={sidebarCollapsed}
+    />
+  );
 }
 
 

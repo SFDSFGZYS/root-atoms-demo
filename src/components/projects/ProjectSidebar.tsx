@@ -1,6 +1,15 @@
 "use client";
 
-import { Boxes, Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  Boxes,
+  FolderOpen,
+  Loader2,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Pencil,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { usePreferences } from "@/components/providers/PreferencesProvider";
 import type { ProjectSummary } from "@/lib/contracts/project";
 import { statusLabel } from "@/lib/client/format";
@@ -11,20 +20,90 @@ export function ProjectSidebar({
   projects,
   selectedProjectId,
   loading,
+  collapsed,
   onSelect,
   onCreate,
+  onToggleCollapsed,
   onRename,
   onDelete,
 }: {
   projects: ProjectSummary[];
   selectedProjectId: string | null;
   loading: boolean;
+  collapsed: boolean;
   onSelect: (projectId: string) => void;
   onCreate: () => void;
+  onToggleCollapsed: () => void;
   onRename: (projectId: string) => void;
   onDelete: (projectId: string) => void;
 }) {
   const { locale, messages } = usePreferences();
+
+  if (collapsed) {
+    return (
+      <aside className="flex min-h-0 flex-col items-center border-r border-graphite-800 bg-graphite-950">
+        <div className="flex flex-col items-center gap-2 px-2 py-3">
+          <div
+            className="flex h-8 w-8 items-center justify-center rounded-md bg-ember-500 text-graphite-950"
+            title="Mica"
+          >
+            <Boxes size={16} />
+          </div>
+          <IconButton
+            label={messages.sidebar.expand}
+            onClick={onToggleCollapsed}
+          >
+            <PanelLeftOpen size={15} />
+          </IconButton>
+        </div>
+
+        <IconButton
+          label={messages.sidebar.newProject}
+          onClick={onCreate}
+          className="mb-3 h-9 w-9 border border-ember-500 bg-ember-500 text-graphite-950 hover:bg-ember-400 hover:text-graphite-950"
+        >
+          <Plus size={16} />
+        </IconButton>
+
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto px-2 pb-3">
+          {loading ? (
+            <Loader2
+              size={16}
+              className="my-3 animate-spin text-graphite-300"
+              aria-label={messages.sidebar.loading}
+            />
+          ) : null}
+          {!loading && projects.length === 0 ? (
+            <FolderOpen
+              size={16}
+              className="my-3 text-graphite-300"
+              aria-label={messages.sidebar.empty}
+            />
+          ) : null}
+          {projects.map((project) => {
+            const selected = project.id === selectedProjectId;
+            return (
+              <button
+                key={project.id}
+                type="button"
+                aria-label={project.name}
+                title={project.name}
+                aria-current={selected ? "page" : undefined}
+                onClick={() => onSelect(project.id)}
+                className={`flex h-10 w-10 items-center justify-center rounded-md border text-sm font-semibold transition-colors ${
+                  selected
+                    ? "border-graphite-600 bg-graphite-800 text-cream-100"
+                    : "border-transparent text-graphite-300 hover:bg-graphite-900 hover:text-cream-100"
+                }`}
+              >
+                {project.name.trim().slice(0, 1).toUpperCase() || "•"}
+              </button>
+            );
+          })}
+        </div>
+      </aside>
+    );
+  }
 
   return (
     <aside className="flex min-h-0 flex-col border-r border-graphite-800 bg-graphite-950">
@@ -41,6 +120,13 @@ export function ProjectSidebar({
             {messages.sidebar.subtitle}
           </p>
         </div>
+        <IconButton
+          label={messages.sidebar.collapse}
+          onClick={onToggleCollapsed}
+          className="ml-auto"
+        >
+          <PanelLeftClose size={15} />
+        </IconButton>
       </div>
 
       <div className="px-3">

@@ -89,6 +89,10 @@ body {
   overflow: hidden;
 }
 
+.workbench-sidebar-collapsed {
+  grid-template-columns: 64px 400px minmax(0, 1fr);
+}
+
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--mica-graphite-600) transparent;
