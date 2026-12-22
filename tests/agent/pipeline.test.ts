@@ -81,12 +81,14 @@ function makeFakeDeps(
 }
 
 function makeInput(
-  send = vi.fn().mockResolvedValue(undefined)
+  send = vi.fn().mockResolvedValue(undefined),
+  signal?: AbortSignal
 ): PipelineInput {
   return {
     run,
     ctx: makeContext(),
     send: send as unknown as (event: RunStreamEvent) => Promise<void>,
+    signal,
   };
 }
 
@@ -224,5 +226,71 @@ describe("runPipeline", () => {
     expect(result.status).toBe("completed");
     expect(deps.engineer).toHaveBeenCalledTimes(1);
     expect(deps.versionRepo.createVersion).toHaveBeenCalledTimes(1);
+  });
+
+  it("将阶段流式增量转换为 delta 事件并排在 message 之前", async () => {
+    const lead = vi.fn(
+      async (
+        _ctx: unknown,
+        onDelta?: (content: string) => void
+      ) => {
+        onDelta?.("构建一个");
+        onDelta?.("记账系统。");
+        return validLead;
+      }
+    );
+    const deps = makeFakeDeps({ lead });
+    const send = vi.fn().mockResolvedValue(undefined);
+
+    const result = await runPipeline(makeInput(send), deps);
+
+    expect(result.status).toBe("completed");
+    const events = send.mock.calls.map(([event]) => event as RunStreamEvent);
+    const deltaEvents = events.filter((event) => event.type === "delta");
+    expect(deltaEvents).toEqual([
+      {
+        type: "delta",
+        agent: "lead",
+        stage: "lead",
+        content: "构建一个",
+      },
+      {
+        type: "delta",
+        agent: "lead",
+        stage: "lead",
+        content: "记账系统。",
+      },
+    ]);
+    const firstDelta = events.findIndex((event) => event.type === "delta");
+    const leadMessage = events.findIndex(
+      (event) => event.type === "message" && event.agent === "lead"
+    );
+    expect(firstDelta).toBeGreaterThan(-1);
+    expect(firstDelta).toBeLessThan(leadMessage);
+  });
+
+  it("客户端中止时标记运行中断而不是失败", async () => {
+    const controller = new AbortController();
+    const deps = makeFakeDeps({
+      lead: vi.fn(async () => {
+        controller.abort();
+        throw new DOMException("aborted", "AbortError");
+      }),
+    });
+
+    const result = await runPipeline(
+      makeInput(undefined, controller.signal),
+      deps
+    );
+
+    expect(result.status).toBe("interrupted");
+    expect(deps.versionRepo.createVersion).not.toHaveBeenCalled();
+    expect(deps.runRepo.updateStatus).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: "interrupted",
+        errorCode: null,
+        errorMessage: "运行已停止",
+      })
+    );
   });
 });

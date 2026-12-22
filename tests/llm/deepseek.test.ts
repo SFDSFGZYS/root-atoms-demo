@@ -4,6 +4,9 @@ import { chatJson, type ChatJsonInput } from "@/server/llm/deepseek";
 import { requireLlmConfig } from "@/server/llm/config";
 
 const schema = z.object({ ok: z.boolean() }).strict();
+const textSchema = z
+  .object({ ok: z.boolean(), text: z.string() })
+  .strict();
 
 const input: ChatJsonInput = {
   system: "只输出 JSON",
@@ -13,14 +16,55 @@ const input: ChatJsonInput = {
   retryDelayMs: 0,
 };
 
-function completionResponse(content: string, status = 200): Response {
+function sseEvent(content: string, finishReason: string | null = null): string {
+  return `data: ${JSON.stringify({
+    choices: [{ delta: { content }, finish_reason: finishReason }],
+  })}\n\n`;
+}
+
+function sseResponse(
+  content: string,
+  options: { finishReason?: string | null; status?: number } = {}
+): Response {
+  const encoder = new TextEncoder();
+  const text = `${sseEvent(content, options.finishReason ?? null)}data: [DONE]\n\n`;
+  const bytes = encoder.encode(text);
+  // 按单字节切分，覆盖跨 chunk 的 SSE 帧和中文字符。
+  const chunks = Array.from(bytes, (byte) => new Uint8Array([byte]));
+
   return new Response(
-    JSON.stringify({
-      choices: [{ message: { content } }],
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const chunk of chunks) {
+          controller.enqueue(chunk);
+        }
+
+        controller.close();
+      },
     }),
     {
-      status,
-      headers: { "content-type": "application/json" },
+      status: options.status ?? 200,
+      headers: { "content-type": "text/event-stream; charset=utf-8" },
+    }
+  );
+}
+
+function chunkedSseResponse(chunks: string[]): Response {
+  const encoder = new TextEncoder();
+
+  return new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const chunk of chunks) {
+          controller.enqueue(encoder.encode(chunk));
+        }
+
+        controller.close();
+      },
+    }),
+    {
+      status: 200,
+      headers: { "content-type": "text/event-stream; charset=utf-8" },
     }
   );
 }
@@ -102,36 +146,53 @@ describe("chatJson", () => {
     }
   });
 
-  it("合法 JSON 返回并通过 schema 校验", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(completionResponse('{"ok":true}'));
+  it("流式返回合法 JSON 并通过 schema 校验", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(sseResponse('{"ok":true}'));
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(chatJson(input, schema)).resolves.toEqual({ ok: true });
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    const [url, init] = fetchMock.mock.calls[0] as [
-      string,
-      RequestInit,
-    ];
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("https://api.deepseek.com/chat/completions");
     expect(JSON.parse(String(init.body))).toMatchObject({
       model: "deepseek-flash",
       response_format: { type: "json_object" },
       thinking: { type: "disabled" },
       max_tokens: 100,
+      stream: true,
     });
     expect(init.headers).toMatchObject({
       Authorization: "Bearer test-key",
     });
   });
 
+  it("按 streamField 逐块回调可见文本", async () => {
+    const onDelta = vi.fn();
+    const response = chunkedSseResponse([
+      sseEvent('{"ok":true,"text":"'),
+      sseEvent("你好"),
+      sseEvent("，世界"),
+      sseEvent('"}'),
+      "data: [DONE]\n\n",
+    ]);
+    const fetchMock = vi.fn().mockResolvedValue(response);
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      chatJson({ ...input, streamField: "text", onDelta }, textSchema)
+    ).resolves.toEqual({ ok: true, text: "你好，世界" });
+
+    expect(onDelta.mock.calls.map(([chunk]) => chunk).join("")).toBe(
+      "你好，世界"
+    );
+  });
+
   it("第一次 500、第二次成功时重试一次", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(new Response("{}", { status: 500 }))
-      .mockResolvedValueOnce(completionResponse('{"ok":true}'));
+      .mockResolvedValueOnce(sseResponse('{"ok":true}'));
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(chatJson(input, schema)).resolves.toEqual({ ok: true });
@@ -141,7 +202,9 @@ describe("chatJson", () => {
   it("两次 500 后抛出 MODEL_UNAVAILABLE", async () => {
     const fetchMock = vi
       .fn()
-      .mockImplementation(() => Promise.resolve(new Response("{}", { status: 500 })));
+      .mockImplementation(() =>
+        Promise.resolve(new Response("{}", { status: 500 }))
+      );
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(chatJson(input, schema)).rejects.toMatchObject({
@@ -151,31 +214,66 @@ describe("chatJson", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("非法 JSON 抛出 INVALID_MODEL_OUTPUT", async () => {
+  it("两次非法 JSON 抛出 INVALID_MODEL_OUTPUT", async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValue(completionResponse("这不是 JSON"));
+      .mockImplementation(() => Promise.resolve(sseResponse("这不是 JSON")));
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(chatJson(input, schema)).rejects.toMatchObject({
       code: "INVALID_MODEL_OUTPUT",
     });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("第一次非法 JSON、第二次成功时重试一次", async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(completionResponse("这不是 JSON"))
-      .mockResolvedValueOnce(completionResponse('{"ok":true}'));
+      .mockResolvedValueOnce(sseResponse("这不是 JSON"))
+      .mockResolvedValueOnce(sseResponse('{"ok":true}'));
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(chatJson(input, schema)).resolves.toEqual({ ok: true });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
-  it("schema 不匹配抛出 INVALID_MODEL_OUTPUT", async () => {
+
+  it("已经输出可见文本后不再重试，避免重复展示", async () => {
+    const onDelta = vi.fn();
+    const brokenContent = '{"ok":true,"text":"已显示内容"';
     const fetchMock = vi
       .fn()
-      .mockResolvedValue(completionResponse('{"ok":"yes"}'));
+      .mockResolvedValue(sseResponse(brokenContent));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      chatJson({ ...input, streamField: "text", onDelta }, textSchema)
+    ).rejects.toMatchObject({
+      code: "INVALID_MODEL_OUTPUT",
+    });
+    expect(onDelta).toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("schema 不匹配时抛出 INVALID_MODEL_OUTPUT", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(() =>
+        Promise.resolve(sseResponse('{"ok":"yes"}'))
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(chatJson(input, schema)).rejects.toMatchObject({
+      code: "INVALID_MODEL_OUTPUT",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("模型输出达到长度上限时抛出 INVALID_MODEL_OUTPUT", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        sseResponse('{"ok":true', { finishReason: "length" })
+      );
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(chatJson(input, schema)).rejects.toMatchObject({
@@ -200,7 +298,7 @@ describe("chatJson", () => {
     const fetchMock = vi
       .fn()
       .mockRejectedValueOnce(new Error("network"))
-      .mockResolvedValueOnce(completionResponse('{"ok":true}'));
+      .mockResolvedValueOnce(sseResponse('{"ok":true}'));
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(chatJson(input, schema)).resolves.toEqual({ ok: true });
@@ -210,7 +308,9 @@ describe("chatJson", () => {
   it("不可重试的 400 直接抛出 MODEL_UNAVAILABLE", async () => {
     const fetchMock = vi
       .fn()
-      .mockImplementation(() => Promise.resolve(new Response("{}", { status: 400 })));
+      .mockImplementation(() =>
+        Promise.resolve(new Response("{}", { status: 400 }))
+      );
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(chatJson(input, schema)).rejects.toMatchObject({
@@ -218,5 +318,21 @@ describe("chatJson", () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
-});
 
+  it("外部 AbortSignal 中止上游请求且不重试", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValue(new DOMException("aborted", "AbortError"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      chatJson({ ...input, signal: controller.signal }, schema)
+    ).rejects.toMatchObject({
+      code: "INTERNAL_ERROR",
+      status: 499,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});

@@ -316,6 +316,12 @@ describe("RunStreamEventSchema", () => {
         detail: { baseVersionId: null },
       },
       {
+        type: "delta",
+        agent: "architect",
+        stage: "architect",
+        content: "采用单页多视图结构",
+      },
+      {
         type: "message",
         agent: "engineer",
         content: "正在编写 app.js",

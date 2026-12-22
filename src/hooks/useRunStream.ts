@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { RunStreamEvent } from "@/lib/contracts/events";
 import { readNdjsonStream } from "@/lib/client/ndjson";
+import {
+  applyRunStreamEvent,
+  createRunStreamState,
+} from "@/lib/client/run-stream";
 
 interface SubmitRunInput {
   projectId: string;
@@ -12,7 +15,7 @@ interface SubmitRunInput {
 }
 
 export function useRunStream() {
-  const [events, setEvents] = useState<RunStreamEvent[]>([]);
+  const [state, setState] = useState(createRunStreamState);
   const [isRunning, setIsRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [currentPrompt, setCurrentPrompt] = useState<string | null>(null);
@@ -38,7 +41,7 @@ export function useRunStream() {
     const controller = new AbortController();
     abortRef.current = controller;
     setIsRunning(true);
-    setEvents([]);
+    setState(createRunStreamState());
     setError(null);
     setCurrentPrompt(input.prompt);
 
@@ -64,7 +67,7 @@ export function useRunStream() {
 
       await readNdjsonStream(response, (event) => {
         if (mountedRef.current) {
-          setEvents((current) => [...current, event]);
+          setState((current) => applyRunStreamEvent(current, event));
         }
       });
     } catch (runError) {
@@ -100,13 +103,14 @@ export function useRunStream() {
   }, []);
 
   const reset = useCallback(() => {
-    setEvents([]);
+    setState(createRunStreamState());
     setError(null);
     setCurrentPrompt(null);
   }, []);
 
   return {
-    events,
+    events: state.events,
+    streaming: state.streaming,
     isRunning,
     error,
     currentPrompt,

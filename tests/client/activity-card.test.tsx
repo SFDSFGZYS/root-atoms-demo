@@ -2,6 +2,7 @@ import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ActivityCard } from "@/components/activity/ActivityCard";
+import { AgentMessage } from "@/components/chat/AgentMessage";
 import { VersionCard } from "@/components/versions/VersionCard";
 import { Composer } from "@/components/chat/Composer";
 import type { Version } from "@/lib/contracts/version";
@@ -96,6 +97,18 @@ describe("VersionCard", () => {
 
     expect(onSelect).toHaveBeenCalledWith(version.id);
     expect(onContinue).toHaveBeenCalledWith(version.id);
+  });
+});
+
+describe("AgentMessage", () => {
+  it("流式输出时显示正在输出标记", () => {
+    render(
+      <AgentMessage agent="engineer" content="正在生成页面结构" streaming />
+    );
+
+    expect(screen.getByText("Engineer")).toBeVisible();
+    expect(screen.getByText("正在生成页面结构")).toBeVisible();
+    expect(screen.getByText("正在输出")).toBeVisible();
   });
 });
 

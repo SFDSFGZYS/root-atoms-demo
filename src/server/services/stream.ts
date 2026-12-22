@@ -64,6 +64,9 @@ export function toRunEventInput(
         title: event.title.slice(0, 300),
         detail: event.detail,
       };
+    case "delta":
+      // 模型文本增量是瞬时反馈，不写入 run_events。
+      return null;
     case "message":
       return {
         runId,

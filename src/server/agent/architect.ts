@@ -10,7 +10,9 @@ import {
 export async function runArchitect(
   ctx: AgentContext,
   brief: LeadOutput,
-  chat: ChatJsonFn = chatJson
+  chat: ChatJsonFn = chatJson,
+  onDelta?: (delta: string) => void,
+  signal?: AbortSignal
 ): Promise<ArchitectOutput> {
   return chat(
     {
@@ -18,6 +20,9 @@ export async function runArchitect(
       user: buildArchitectUserPrompt(ctx, brief),
       maxTokens: 1600,
       stage: "architect",
+      streamField: "approach",
+      onDelta,
+      signal,
     },
     ArchitectOutputSchema
   );

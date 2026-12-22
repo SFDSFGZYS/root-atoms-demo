@@ -4,10 +4,12 @@ import { agentLabel } from "@/lib/client/format";
 export function AgentMessage({
   agent,
   content,
+  streaming = false,
   children,
 }: {
   agent: string;
   content: string;
+  streaming?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -16,9 +18,17 @@ export function AgentMessage({
         {agentLabel(agent).slice(0, 2)}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="mb-1 text-xs font-medium text-cream-100">
-          {agentLabel(agent)}
-        </p>
+        <div className="mb-1 flex items-center gap-2">
+          <p className="text-xs font-medium text-cream-100">
+            {agentLabel(agent)}
+          </p>
+          {streaming ? (
+            <span className="flex items-center gap-1 text-[11px] text-ember-400">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-ember-500" />
+              正在输出
+            </span>
+          ) : null}
+        </div>
         <div className="border-l-2 border-graphite-700 pl-3 text-sm leading-6 text-graphite-300">
           <p className="whitespace-pre-wrap break-words">{content}</p>
           {children}

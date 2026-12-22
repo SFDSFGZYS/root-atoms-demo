@@ -118,7 +118,7 @@ function checkHtml(html: string, issues: ValidationIssue[]): void {
           issues,
           "EXTERNAL_RESOURCE",
           "index.html",
-          "index.html 不得引用外部脚本"
+          "index.html 不得包含 <script src>（包括 app.js）；宿主会自动内联脚本"
         );
       } else {
         inlineScripts.push(getTextContent(node));
@@ -133,7 +133,7 @@ function checkHtml(html: string, issues: ValidationIssue[]): void {
           issues,
           "EXTERNAL_RESOURCE",
           "index.html",
-          "index.html 不得引用外部样式或资源"
+          "index.html 不得包含 <link href>（包括 styles.css）；宿主会自动内联样式"
         );
       }
     }

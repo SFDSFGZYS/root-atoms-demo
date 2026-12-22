@@ -5,7 +5,9 @@ import { LeadOutputSchema, type LeadOutput } from "./schemas";
 
 export async function runLead(
   ctx: AgentContext,
-  chat: ChatJsonFn = chatJson
+  chat: ChatJsonFn = chatJson,
+  onDelta?: (delta: string) => void,
+  signal?: AbortSignal
 ): Promise<LeadOutput> {
   return chat(
     {
@@ -13,6 +15,9 @@ export async function runLead(
       user: buildLeadUserPrompt(ctx),
       maxTokens: 1200,
       stage: "lead",
+      streamField: "brief",
+      onDelta,
+      signal,
     },
     LeadOutputSchema
   );

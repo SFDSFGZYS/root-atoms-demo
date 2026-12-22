@@ -44,7 +44,7 @@ export async function POST(
       prompt: input.prompt,
       baseVersionId: input.baseVersionId,
     });
-    const stream = streamRun(run, ctx);
+    const stream = streamRun(run, ctx, request.signal);
 
     return new NextResponse(stream, {
       headers: {

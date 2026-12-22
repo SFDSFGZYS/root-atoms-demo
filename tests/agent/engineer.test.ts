@@ -48,4 +48,28 @@ describe("runEngineer", () => {
     expect(input.user).toContain("Reviewer 要求修复的问题");
     expect(input.user).toContain("没有实现保存功能");
   });
+
+  it("将 changeSummary 的流式增量透传给回调", async () => {
+    const onDelta = vi.fn();
+    const fakeChat = vi.fn().mockImplementation(async (input) => {
+      input.onDelta?.("创建记账系统");
+      return validEngineer;
+    });
+
+    await runEngineer(
+      makeContext(),
+      validLead,
+      validPlan,
+      [],
+      fakeChat,
+      onDelta
+    );
+
+    const [input] = fakeChat.mock.calls[0] as [
+      { streamField?: string },
+      unknown,
+    ];
+    expect(input.streamField).toBe("changeSummary");
+    expect(onDelta).toHaveBeenCalledWith("创建记账系统");
+  });
 });

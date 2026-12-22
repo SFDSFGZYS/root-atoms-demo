@@ -11,22 +11,32 @@ import type { ArchitectOutput, EngineerOutput, LeadOutput, ReviewIssue } from ".
 import type { ValidationIssue } from "./validate-output";
 
 export interface PipelineDependencies {
-  lead: (ctx: AgentContext) => Promise<LeadOutput>;
+  lead: (
+    ctx: AgentContext,
+    onDelta: StageDeltaHandler,
+    signal?: AbortSignal
+  ) => Promise<LeadOutput>;
   architect: (
     ctx: AgentContext,
-    brief: LeadOutput
+    brief: LeadOutput,
+    onDelta: StageDeltaHandler,
+    signal?: AbortSignal
   ) => Promise<ArchitectOutput>;
   engineer: (
     ctx: AgentContext,
     brief: LeadOutput,
     plan: ArchitectOutput,
-    issues: ReviewIssue[]
+    issues: ReviewIssue[],
+    onDelta: StageDeltaHandler,
+    signal?: AbortSignal
   ) => Promise<EngineerOutput>;
   reviewer: (
     ctx: AgentContext,
     brief: LeadOutput,
     plan: ArchitectOutput,
-    output: EngineerOutput
+    output: EngineerOutput,
+    onDelta: StageDeltaHandler,
+    signal?: AbortSignal
   ) => Promise<{
     approved: boolean;
     summary: string;
@@ -44,14 +54,19 @@ export interface PipelineInput {
   run: Run;
   ctx: AgentContext;
   send: (event: RunStreamEvent) => Promise<void>;
+  signal?: AbortSignal;
 }
 
 export interface PipelineResult {
-  status: "completed" | "failed";
+  status: "completed" | "failed" | "interrupted";
   errorCode?: ErrorCode;
   errorMessage?: string;
   version?: Version;
 }
+
+export type StageDeltaHandler = (content: string) => void;
+
+type ModelStage = "lead" | "architect" | "engineer" | "reviewer";
 
 function toGeneratedFiles(output: EngineerOutput): GeneratedFiles {
   const parsed = GeneratedFilesSchema.safeParse(
@@ -89,9 +104,26 @@ export async function runPipeline(
   input: PipelineInput,
   deps: PipelineDependencies
 ): Promise<PipelineResult> {
-  const { run, ctx, send } = input;
+  const { run, ctx, send, signal } = input;
   let currentStage: RunStage = "lead";
   let repairUsed = false;
+
+  const createDeltaHandler = (stage: ModelStage): StageDeltaHandler => {
+    return (content: string) => {
+      if (!content || signal?.aborted) {
+        return;
+      }
+
+      void send({
+        type: "delta",
+        agent: stage,
+        stage,
+        content,
+      }).catch((error) => {
+        console.error("发送模型流式增量失败", error);
+      });
+    };
+  };
 
   try {
     await send({
@@ -114,7 +146,7 @@ export async function runPipeline(
       title: "读取当前项目",
       detail: { baseVersionId: ctx.baseVersion?.id ?? null },
     });
-    const brief = await deps.lead(ctx);
+    const brief = await deps.lead(ctx, createDeltaHandler("lead"), signal);
     await send({ type: "message", agent: "lead", content: brief.brief });
     await send({
       type: "stage",
@@ -130,7 +162,12 @@ export async function runPipeline(
       status: "started",
       title: "规划文件",
     });
-    const plan = await deps.architect(ctx, brief);
+    const plan = await deps.architect(
+      ctx,
+      brief,
+      createDeltaHandler("architect"),
+      signal
+    );
     await send({ type: "message", agent: "architect", content: plan.approach });
     await send({
       type: "stage",
@@ -146,7 +183,14 @@ export async function runPipeline(
       status: "started",
       title: "编写代码",
     });
-    let output = await deps.engineer(ctx, brief, plan, []);
+    let output = await deps.engineer(
+      ctx,
+      brief,
+      plan,
+      [],
+      createDeltaHandler("engineer"),
+      signal
+    );
     await send({
       type: "message",
       agent: "engineer",
@@ -180,7 +224,14 @@ export async function runPipeline(
         title: "根据问题修复",
         detail: { reason, issues },
       });
-      const repaired = await deps.engineer(ctx, brief, plan, issues);
+      const repaired = await deps.engineer(
+        ctx,
+        brief,
+        plan,
+        issues,
+        createDeltaHandler("engineer"),
+        signal
+      );
       await send({
         type: "message",
         agent: "engineer",
@@ -237,7 +288,14 @@ export async function runPipeline(
       status: "started",
       title: "检查结果",
     });
-    let review = await deps.reviewer(ctx, brief, plan, output);
+    let review = await deps.reviewer(
+      ctx,
+      brief,
+      plan,
+      output,
+      createDeltaHandler("reviewer"),
+      signal
+    );
     await send({ type: "message", agent: "reviewer", content: review.summary });
     const blockers = review.issues.filter(
       (issue) => issue.severity === "blocker"
@@ -262,7 +320,14 @@ export async function runPipeline(
           );
         }
 
-        review = await deps.reviewer(ctx, brief, plan, output);
+        review = await deps.reviewer(
+          ctx,
+          brief,
+          plan,
+          output,
+          createDeltaHandler("reviewer"),
+          signal
+        );
         await send({
           type: "message",
           agent: "reviewer",
@@ -329,6 +394,37 @@ export async function runPipeline(
 
     return { status: "completed", version };
   } catch (error) {
+    if (signal?.aborted) {
+      try {
+        await send({
+          type: "run",
+          runId: run.id,
+          status: "interrupted",
+          stage: currentStage,
+        });
+      } catch {
+        // 客户端已经断开时仍要更新运行状态。
+      }
+
+      try {
+        await deps.runRepo.updateStatus({
+          runId: run.id,
+          status: "interrupted",
+          currentStage,
+          errorCode: null,
+          errorMessage: "运行已停止",
+          completedAt: new Date().toISOString(),
+        });
+      } catch (updateError) {
+        console.error("更新运行中断状态失败", updateError);
+      }
+
+      return {
+        status: "interrupted",
+        errorMessage: "运行已停止",
+      };
+    }
+
     const appError = toAppError(error);
 
     try {

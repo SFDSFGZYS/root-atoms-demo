@@ -33,4 +33,28 @@ describe("runReviewer", () => {
     expect(input.user).toContain(validEngineer.changeSummary);
     expect(schema).toBe(ReviewerOutputSchema);
   });
+
+  it("将 summary 的流式增量透传给回调", async () => {
+    const onDelta = vi.fn();
+    const fakeChat = vi.fn().mockImplementation(async (input) => {
+      input.onDelta?.("检查实现是否满足验收标准");
+      return rejectedReview;
+    });
+
+    await runReviewer(
+      makeContext(),
+      validLead,
+      validPlan,
+      validEngineer,
+      fakeChat,
+      onDelta
+    );
+
+    const [input] = fakeChat.mock.calls[0] as [
+      { streamField?: string },
+      unknown,
+    ];
+    expect(input.streamField).toBe("summary");
+    expect(onDelta).toHaveBeenCalledWith("检查实现是否满足验收标准");
+  });
 });

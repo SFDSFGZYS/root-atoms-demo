@@ -47,6 +47,21 @@ describe("readNdjsonStream", () => {
     expect(events[0]).toMatchObject({ type: "message" });
   });
 
+  it("逐行解析 delta 与后续 message 事件", async () => {
+    const events: unknown[] = [];
+    const response = responseOf([
+      `{"type":"delta","agent":"lead","stage":"lead","content":"构建"}\n`,
+      `{"type":"delta","agent":"lead","stage":"lead","content":"记账系统"}\n`,
+      `{"type":"message","agent":"lead","content":"构建记账系统"}\n`,
+    ]);
+
+    await readNdjsonStream(response, (event) => events.push(event));
+
+    expect(events).toHaveLength(3);
+    expect(events[0]).toMatchObject({ type: "delta", content: "构建" });
+    expect(events[2]).toMatchObject({ type: "message" });
+  });
+
   it("拒绝非法 JSON", async () => {
     const response = responseOf(["这不是 JSON\n"]);
 

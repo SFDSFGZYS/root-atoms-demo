@@ -49,6 +49,8 @@ function streamEventToEntry(event: RunStreamEvent): ActivityEntry | null {
         title: event.title,
         detail: event.detail,
       };
+    case "delta":
+      return null;
     case "message":
       return null;
     case "version":
@@ -80,6 +82,7 @@ export function ChatPanel({
   selectedVersionId,
   livePrompt,
   liveEvents,
+  streaming,
   isRunning,
   error,
   focusSignal = 0,
@@ -94,6 +97,7 @@ export function ChatPanel({
   selectedVersionId: string | null;
   livePrompt: string | null;
   liveEvents: RunStreamEvent[];
+  streaming: Record<string, string>;
   isRunning: boolean;
   error: string | null;
   focusSignal?: number;
@@ -117,6 +121,9 @@ export function ChatPanel({
   );
 
   const liveMessages = liveEvents.filter((event) => event.type === "message");
+  const streamingEntries = Object.entries(streaming).filter(
+    ([, content]) => content.length > 0
+  );
   const liveVersionEvent = liveEvents.find((event) => event.type === "version");
   const liveVersion =
     liveVersionEvent?.type === "version" ? liveVersionEvent.version : null;
@@ -243,6 +250,15 @@ export function ChatPanel({
             />
           ) : null
         )}
+
+        {streamingEntries.map(([agent, content]) => (
+          <AgentMessage
+            key={`streaming-${agent}`}
+            agent={agent}
+            content={content}
+            streaming
+          />
+        ))}
 
         {livePrompt || liveEntries.length > 0 ? (
           <ActivityCard

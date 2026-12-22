@@ -14,7 +14,9 @@ export async function runEngineer(
   brief: LeadOutput,
   plan: ArchitectOutput,
   repairIssues: ReviewIssue[] = [],
-  chat: ChatJsonFn = chatJson
+  chat: ChatJsonFn = chatJson,
+  onDelta?: (delta: string) => void,
+  signal?: AbortSignal
 ): Promise<EngineerOutput> {
   return chat(
     {
@@ -22,6 +24,9 @@ export async function runEngineer(
       user: buildEngineerUserPrompt(ctx, brief, plan, repairIssues),
       maxTokens: 16_000,
       stage: "engineer",
+      streamField: "changeSummary",
+      onDelta,
+      signal,
     },
     EngineerOutputSchema
   );

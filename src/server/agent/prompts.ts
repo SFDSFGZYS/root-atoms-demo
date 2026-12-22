@@ -56,12 +56,13 @@ export const ENGINEER_SYSTEM_PROMPT = `${COMMON_RULES}
 
 你是 Engineer，负责返回完整的生成或更新文件。
 输出字段：
+- 请先输出 changeSummary 和 versionTitle，再输出 files，方便实时展示进度
 - files: 恰好 3 项，路径必须是 index.html、styles.css 和 app.js
 - 每个文件必须是完整内容，不使用 diff
 - changeSummary: 10 到 1000 个字符
 - versionTitle: 2 到 80 个字符
 不得加载外部资源。
-index.html 不得包含 <script src>、<link href> 或任何外部资源；styles.css 和 app.js 会由宿主内联注入，index.html 只保留页面结构。
+index.html 中绝不出现 <script> 或 <link> 标签，也不要引用 app.js、styles.css；这两个文件由宿主自动内联，index.html 只保留页面结构。
 修改任务必须保留未要求修改的部分。
 如果提供 repairIssues，必须逐条修复。`;
 
@@ -74,6 +75,7 @@ export const REVIEWER_SYSTEM_PROMPT = `${COMMON_RULES}
 - issues: 最多 10 项，severity 为 "blocker" 或 "warning"
 只有 blocker 会触发修复，warning 只记录不阻塞。
 检查验收标准、完整性、可运行性、外部资源以及未修改部分是否保留。
+预览宿主会自动把 styles.css 和 app.js 内联进 index.html。因此 index.html 中没有 <script> 或 <link> 引用是正确实现，不能因此拒绝；如果 index.html 出现任何 <script> 或 <link> 标签（包括本地 app.js、styles.css 引用），才必须作为 blocker 报告。
 不要修改代码。
 
 issues 每一项都必须包含 severity、file、message 三个字段；file 只能是 index.html、styles.css 或 app.js。不要使用 issue、description 等其他字段名。

@@ -288,6 +288,7 @@ server/preview -> lib/contracts
 {"type":"run","runId":"...","status":"running","stage":"lead"}
 {"type":"stage","agent":"lead","status":"started","title":"分析需求"}
 {"type":"activity","agent":"lead","title":"读取当前项目","detail":{"baseVersionId":null}}
+{"type":"delta","agent":"lead","stage":"lead","content":"构建一个……"}
 {"type":"stage","agent":"lead","status":"completed","title":"任务简报已生成"}
 {"type":"message","agent":"lead","content":"...","activity":[...]}
 {"type":"stage","agent":"architect","status":"started","title":"规划文件"}
@@ -304,7 +305,14 @@ server/preview -> lib/contracts
 {"type":"run","status":"failed","stage":"engineer"}
 ```
 
-客户端必须忽略未知事件类型，向前兼容。每个事件写入数据库后再发送，刷新后可以从 `run_events` 恢复时间线。
+客户端必须忽略未知事件类型，向前兼容。阶段事件、活动、消息、版本和错误等持久事件先写入数据库再发送，刷新后可以从 `run_events` 恢复时间线。
+
+`delta` 是瞬时事件，用于把 DeepSeek 返回的模型文本增量实时传给客户端：
+
+- `delta.content` 是从当前阶段 JSON 输出中提取的可见文本增量，不是完整 JSON 片段。
+- `delta` 不写入 `run_events`，避免数据库膨胀；阶段结束后仍发送并落库最终 `message`。
+- 客户端按 Agent 累积 `delta`，收到同一阶段的 `stage started` 或最终 `message` 时清空临时文本。
+- 模型在流中失败时只重试一次；如果已经向客户端发送过可见增量，则不重试，避免重复展示。
 
 ## 8. Agent 管线
 
@@ -500,9 +508,12 @@ window.addEventListener("error", (event) => {
 - Base URL：`https://api.deepseek.com`。
 - Model：`deepseek-flash`。
 - 关闭 thinking，使用 `response_format: { "type": "json_object" }`。
+- 使用 `stream: true` 接收 DeepSeek SSE，逐块解析 `delta.content` 并累积完整 JSON。
+- 在流式解析成功后执行 `parseJsonText` 和阶段 Zod schema 校验，再进入下一阶段或保存版本。
 - 单次调用超时 90 秒。
 - `max_tokens` 按阶段设置，Engineer 最大。
 - 只对 408、409、429、5xx 和网络错误重试一次，指数退避。
+- 客户端中止请求时，通过 `AbortSignal` 同步中止上游 DeepSeek 请求，并把运行标记为 `interrupted`。
 - 不把 API Key 写入日志或错误响应。
 
 ### 11.5 日志

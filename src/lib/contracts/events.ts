@@ -29,6 +29,14 @@ export const RunStreamEventSchema = z.discriminatedUnion("type", [
     .strict(),
   z
     .object({
+      type: z.literal("delta"),
+      agent: z.string(),
+      stage: z.enum(["lead", "architect", "engineer", "reviewer"]),
+      content: z.string().max(8_000),
+    })
+    .strict(),
+  z
+    .object({
       type: z.literal("message"),
       agent: z.string(),
       content: z.string(),

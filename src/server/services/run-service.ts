@@ -16,6 +16,7 @@ import {
 } from "@/server/agent/pipeline";
 import { runReviewer } from "@/server/agent/reviewer";
 import { validateGeneratedFiles } from "@/server/agent/validate-output";
+import { chatJson } from "@/server/llm/deepseek";
 import { createProjectRepository } from "@/server/repositories/project-repository";
 import { createRunRepository } from "@/server/repositories/run-repository";
 import { createVersionRepository } from "@/server/repositories/version-repository";
@@ -103,17 +104,36 @@ export async function loadAgentContext(
 
 export function streamRun(
   run: Run,
-  ctx: AgentContext
+  ctx: AgentContext,
+  signal?: AbortSignal
 ): ReadableStream<Uint8Array> {
   const runRepository = createRunRepository();
   const versionRepository = createVersionRepository();
   const deps: PipelineDependencies = {
-    lead: (context) => runLead(context),
-    architect: (context, brief) => runArchitect(context, brief),
-    engineer: (context, brief, plan, issues) =>
-      runEngineer(context, brief, plan, issues),
-    reviewer: (context, brief, plan, output) =>
-      runReviewer(context, brief, plan, output),
+    lead: (context, onDelta, stageSignal) =>
+      runLead(context, chatJson, onDelta, stageSignal),
+    architect: (context, brief, onDelta, stageSignal) =>
+      runArchitect(context, brief, chatJson, onDelta, stageSignal),
+    engineer: (context, brief, plan, issues, onDelta, stageSignal) =>
+      runEngineer(
+        context,
+        brief,
+        plan,
+        issues,
+        chatJson,
+        onDelta,
+        stageSignal
+      ),
+    reviewer: (context, brief, plan, output, onDelta, stageSignal) =>
+      runReviewer(
+        context,
+        brief,
+        plan,
+        output,
+        chatJson,
+        onDelta,
+        stageSignal
+      ),
     validate: validateGeneratedFiles,
     versionRepo: versionRepository,
     runRepo: runRepository,
@@ -134,7 +154,7 @@ export function streamRun(
       send(event);
     };
 
-    await runPipeline({ run, ctx, send: persistAndSend }, deps);
+    await runPipeline({ run, ctx, send: persistAndSend, signal }, deps);
   });
 }
 

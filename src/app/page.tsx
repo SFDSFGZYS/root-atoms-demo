@@ -178,6 +178,7 @@ export default function Home() {
       selectedVersionId={project.selectedVersionId}
       livePrompt={run.currentPrompt}
       liveEvents={run.events}
+      streaming={run.streaming}
       isRunning={run.isRunning}
       error={run.error ?? project.error}
       focusSignal={composerFocus}

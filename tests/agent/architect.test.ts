@@ -34,4 +34,21 @@ describe("runArchitect", () => {
     expect(input.user).not.toContain(validFiles["app.js"]);
     expect(input.user).toContain("index.html, styles.css, app.js");
   });
+
+  it("将 approach 的流式增量透传给回调", async () => {
+    const onDelta = vi.fn();
+    const fakeChat = vi.fn().mockImplementation(async (input) => {
+      input.onDelta?.("采用单页多视图结构");
+      return validPlan;
+    });
+
+    await runArchitect(makeContext(), validLead, fakeChat, onDelta);
+
+    const [input] = fakeChat.mock.calls[0] as [
+      { streamField?: string },
+      unknown,
+    ];
+    expect(input.streamField).toBe("approach");
+    expect(onDelta).toHaveBeenCalledWith("采用单页多视图结构");
+  });
 });

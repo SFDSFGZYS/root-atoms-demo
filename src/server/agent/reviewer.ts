@@ -14,7 +14,9 @@ export async function runReviewer(
   brief: LeadOutput,
   plan: ArchitectOutput,
   output: EngineerOutput,
-  chat: ChatJsonFn = chatJson
+  chat: ChatJsonFn = chatJson,
+  onDelta?: (delta: string) => void,
+  signal?: AbortSignal
 ): Promise<ReviewerOutput> {
   return chat(
     {
@@ -22,6 +24,9 @@ export async function runReviewer(
       user: buildReviewerUserPrompt(ctx, brief, plan, output),
       maxTokens: 1200,
       stage: "reviewer",
+      streamField: "summary",
+      onDelta,
+      signal,
     },
     ReviewerOutputSchema
   );

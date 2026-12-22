@@ -32,6 +32,7 @@
 | 任务 9：运行管线与流式 API | 管线、NDJSON、运行和回退 Route Handler 测试 | 通过 | 13 个测试；覆盖修复、失败不保存版本和流式输出 |
 | 任务 10：桌面工作台 UI | NDJSON、组件、布局、真实浏览器截图 | 通过 | [空状态](screenshots/task-10-workbench-empty-1280x800.png)、[预览](screenshots/task-10-workbench-preview-1280x800.png)、[源码](screenshots/task-10-workbench-source-1280x800.png)、[1440×900](screenshots/task-10-workbench-1440x900.png) |
 | 任务 11：端到端验证与交付文档 | 真实模型端到端、数据库与模型冒烟、完整质量门禁 | 通过 | [端到端最终截图](screenshots/task-11-e2e-final-1280x800.png)；2 个 E2E 测试通过；137 个单元测试通过 |
+| 后续增强：模型 token 流式反馈 | DeepSeek SSE、阶段文本提取、NDJSON delta、客户端累积、真实模型和浏览器验证 | 通过 | 392 个 delta；21 个测试文件、159 个测试；[流式截图](screenshots/streaming-delta-1280x800.png) |
 
 ## 任务 1：脚手架与工程基线
 
@@ -269,6 +270,37 @@
   - EdgeOne Makers 和 Vercel 部署尚未执行，需要按部署文档配置环境变量后验证 NDJSON 流和 90 秒超时；
   - DeepSeek `deepseek-flash` 真实输出存在偶发格式偏差，当前对非法 JSON 和 schema 不匹配各重试一次；
   - 生成应用数据保存在浏览器本地，不写入宿主数据库。
+
+## 后续增强：模型 token 流式反馈
+
+- 契约与文档：
+  - PRD、ARCHITECTURE 和实施计划已记录 `delta` 协议与阶段级/Token 级流式边界；
+  - `RunStreamEventSchema` 增加 `delta` 瞬时事件。
+- 服务端：
+  - DeepSeek 请求使用 `stream: true`，解析 SSE `data:` 帧、`delta.content` 和 `[DONE]`；
+  - 完整拼接 JSON 后执行 `parseJsonText` 和 Zod 校验；
+  - 从阶段 JSON 的可见字符串字段提取增量：`brief`、`approach`、`changeSummary`、`summary`；
+  - `delta` 不写入 `run_events`，最终 `message` 仍持久化；
+  - 请求中止信号传递到上游模型请求，取消后运行标记为 `interrupted`。
+- 客户端：
+  - `useRunStream` 按 Agent 累积 `delta`；
+  - 收到阶段开始、最终 `message`、运行结束或错误时清理临时文本；
+  - 阶段流式消息显示“正在输出”标记。
+- 自动化验证：
+  - 单元测试：21 个测试文件、159 个测试通过；
+  - `pnpm lint`：通过；
+  - `pnpm typecheck`：通过；
+  - `pnpm build`：通过；
+  - 端到端测试：2 个通过（约 2.1 分钟），包含“正在输出”可见断言。
+- 真实模型验证：
+  - NDJSON 响应中收到 392 个 `delta`；
+  - Lead 100 个，Architect 151 个，Engineer 89 个，Reviewer 52 个；
+  - 各阶段在开始后约 0.3–2.2 秒内出现首批文本增量；
+  - 一次完整运行可以边生成边返回，结束后版本保存成功。
+- 浏览器验证：
+  - 提交需求后界面出现正在输出的部分文本；
+  - [流式响应截图](screenshots/streaming-delta-1280x800.png)；
+  - 控制台错误为 0。
 ## 后续约定
 
 从任务 5 开始，每个任务结束后补充：

@@ -38,4 +38,21 @@ describe("runLead", () => {
     expect(input.user).toContain("版本 1");
     expect(input.user).toContain("初始版本");
   });
+
+  it("将 brief 的流式增量透传给回调", async () => {
+    const onDelta = vi.fn();
+    const fakeChat = vi.fn().mockImplementation(async (input) => {
+      input.onDelta?.("构建一个记账系统");
+      return validLead;
+    });
+
+    await runLead(makeContext(), fakeChat, onDelta);
+
+    const [input] = fakeChat.mock.calls[0] as [
+      { streamField?: string; onDelta?: (delta: string) => void },
+      unknown,
+    ];
+    expect(input.streamField).toBe("brief");
+    expect(onDelta).toHaveBeenCalledWith("构建一个记账系统");
+  });
 });

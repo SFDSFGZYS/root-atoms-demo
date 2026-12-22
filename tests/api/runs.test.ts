@@ -4,7 +4,7 @@ import type { Run } from "@/lib/contracts/run";
 import type { Version } from "@/lib/contracts/version";
 import { POST as postRun } from "@/app/api/projects/[projectId]/runs/route";
 import { POST as restoreVersionRoute } from "@/app/api/projects/[projectId]/versions/[versionId]/restore/route";
-import { ndjsonStream } from "@/server/services/stream";
+import { ndjsonStream, toRunEventInput } from "@/server/services/stream";
 import { makeContext, validFiles } from "../agent/fixtures";
 
 const uuid = "11111111-1111-4111-8111-111111111111";
@@ -169,7 +169,11 @@ describe("运行 Route Handler", () => {
       prompt: "做一个可以新增、筛选和统计的记账系统。",
       baseVersionId: null,
     });
-    expect(streamRunMock).toHaveBeenCalledWith(run, makeContext());
+    expect(streamRunMock).toHaveBeenCalledWith(
+      run,
+      makeContext(),
+      expect.any(AbortSignal)
+    );
   });
 
   it("项目无权限时返回 404 且不扣额度", async () => {
@@ -249,6 +253,17 @@ describe("运行 Route Handler", () => {
     expect(lines).toHaveLength(2);
     expect(JSON.parse(lines[0]).type).toBe("run");
     expect(JSON.parse(lines[1]).type).toBe("stage");
+  });
+
+  it("delta 是瞬时事件，不写入 run_events", () => {
+    expect(
+      toRunEventInput(run.id, {
+        type: "delta",
+        agent: "lead",
+        stage: "lead",
+        content: "构建一个记账系统",
+      })
+    ).toBeNull();
   });
 });
 

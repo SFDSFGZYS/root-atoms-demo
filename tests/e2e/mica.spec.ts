@@ -1,5 +1,9 @@
 import { expect, test } from "playwright/test";
 
+const baseURL =
+  process.env.PLAYWRIGHT_BASE_URL ??
+  `http://127.0.0.1:${process.env.PLAYWRIGHT_PORT ?? "3000"}`;
+
 test.describe("Mica 主流程", () => {
   test.setTimeout(600_000);
 
@@ -15,6 +19,7 @@ test.describe("Mica 主流程", () => {
       .fill("做一个可以新增、筛选和统计的记账系统。");
     await page.getByRole("button", { name: "提交需求" }).click();
 
+    await expect(page.getByText("正在输出")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText("版本 1", { exact: true })).toBeVisible({
       timeout: 180_000,
     });
@@ -85,7 +90,7 @@ test.describe("Mica 主流程", () => {
     });
 
     const createResponse = await contextA.request.post(
-      "http://127.0.0.1:3000/api/projects",
+      `${baseURL}/api/projects`,
       {
         data: {
           prompt: "做一个访客隔离测试项目。",
@@ -112,12 +117,12 @@ test.describe("Mica 主流程", () => {
     ).toHaveCount(0);
 
     const responseB = await contextB.request.get(
-      `http://127.0.0.1:3000/api/projects/${projectId}`
+      `${baseURL}/api/projects/${projectId}`
     );
     expect(responseB.status()).toBe(404);
 
     const deleteResponse = await contextA.request.delete(
-      `http://127.0.0.1:3000/api/projects/${projectId}`
+      `${baseURL}/api/projects/${projectId}`
     );
     expect(deleteResponse.status()).toBe(204);
   });
