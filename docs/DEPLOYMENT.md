@@ -90,6 +90,14 @@ pnpm build
 pnpm start
 ```
 
+## 界面偏好 Cookie
+
+- `mica_locale`：当前界面语言，值为 `zh-CN` 或 `en-US`，默认 `zh-CN`。
+- `mica_theme`：当前主题，值为 `dark` 或 `light`，默认 `dark`。
+- `mica_sidebar_collapsed`：项目栏是否收缩，值为 `0` 或 `1`，默认 `0`。
+- 属性：`Path=/; Max-Age=31536000; SameSite=Lax`，HTTPS 下增加 `Secure`。
+- 这三项只保存界面偏好，不包含密钥、提示词或用户内容，因此允许客户端写入且不使用 `HttpOnly`；访客身份 Cookie `mica_visitor` 仍使用 `HttpOnly`。
+
 ## 流式响应注意事项
 
 - 运行接口返回 `application/x-ndjson`。

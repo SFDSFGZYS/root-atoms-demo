@@ -1,6 +1,7 @@
 "use client";
 
 import { Eye, GitBranch, RotateCcw } from "lucide-react";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import type { Version } from "@/lib/contracts/version";
 import { formatDateTime } from "@/lib/client/format";
 import { Button } from "@/components/ui/Button";
@@ -16,9 +17,13 @@ export function VersionCard({
   onContinue: (versionId: string) => void;
   onRestore?: (versionId: string) => void;
 }) {
+  const { locale, messages } = usePreferences();
+
   return (
     <article className="rounded-md border border-mint-400/30 bg-mint-400/5 p-3">
-      <p className="text-xs font-semibold text-mint-400">版本 {version.number}</p>
+      <p className="text-xs font-semibold text-mint-400">
+        {messages.versions.badge(version.number)}
+      </p>
       <h3
         className="mt-0.5 truncate text-sm font-medium text-cream-100"
         title={version.title}
@@ -32,7 +37,7 @@ export function VersionCard({
         {version.summary}
       </p>
       <p className="mt-2 text-[11px] text-graphite-300">
-        {formatDateTime(version.createdAt)}
+        {formatDateTime(version.createdAt, locale)}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button
@@ -41,7 +46,7 @@ export function VersionCard({
           onClick={() => onSelect(version.id)}
         >
           <Eye size={13} />
-          预览版本
+          {messages.versions.preview}
         </Button>
         <Button
           variant="secondary"
@@ -49,7 +54,7 @@ export function VersionCard({
           onClick={() => onContinue(version.id)}
         >
           <GitBranch size={13} />
-          从此版本继续
+          {messages.versions.continue}
         </Button>
         {onRestore ? (
           <Button
@@ -58,7 +63,7 @@ export function VersionCard({
             onClick={() => onRestore(version.id)}
           >
             <RotateCcw size={13} />
-            回退到此版本
+            {messages.versions.restore}
           </Button>
         ) : null}
       </div>

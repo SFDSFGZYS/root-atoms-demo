@@ -10,6 +10,8 @@ import {
   Tablet,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
+import { LocaleToggle } from "@/components/preferences/LocaleToggle";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { ProjectSidebar } from "@/components/projects/ProjectSidebar";
 import { ChatPanel } from "@/components/chat/ChatPanel";
 import { PreviewPane, type DeviceWidth } from "@/components/preview/PreviewPane";
@@ -24,6 +26,7 @@ import type { GeneratedFiles } from "@/lib/contracts/version";
 type WorkspaceTab = "preview" | "source";
 
 export default function Home() {
+  const { messages } = usePreferences();
   const project = useProject();
   const run = useRunStream();
   const [tab, setTab] = useState<WorkspaceTab>("preview");
@@ -188,7 +191,10 @@ export default function Home() {
 
   const handleRename = async (projectId: string) => {
     const current = project.projects.find((item) => item.id === projectId);
-    const name = window.prompt("新的项目名称", current?.name ?? "");
+    const name = window.prompt(
+      messages.dialogs.renameTitle,
+      current?.name ?? ""
+    );
 
     if (!name?.trim()) {
       return;
@@ -202,7 +208,7 @@ export default function Home() {
   };
 
   const handleDelete = async (projectId: string) => {
-    if (!window.confirm("确定删除这个项目及其全部版本吗？此操作不可撤销。")) {
+    if (!window.confirm(messages.dialogs.deleteConfirm)) {
       return;
     }
 
@@ -265,12 +271,12 @@ export default function Home() {
       <div className="flex items-center gap-3 border-b border-graphite-800 px-4 py-2">
         <Tabs
           items={[
-            { id: "preview", label: "预览" },
-            { id: "source", label: "源码" },
+            { id: "preview", label: messages.workspace.preview },
+            { id: "source", label: messages.workspace.source },
           ]}
           value={tab}
           onChange={(value) => setTab(value)}
-          ariaLabel="工作区视图"
+          ariaLabel={messages.workspace.viewAria}
         />
         <VersionSelect
           versions={project.detail?.versions ?? []}
@@ -284,7 +290,7 @@ export default function Home() {
         <div className="ml-auto flex items-center gap-1">
           <div className="flex rounded-md border border-graphite-700 bg-graphite-900 p-0.5">
             <IconButton
-              label="桌面宽度"
+              label={messages.workspace.desktopWidth}
               className={
                 device === "desktop"
                   ? "bg-graphite-800 text-cream-100"
@@ -295,7 +301,7 @@ export default function Home() {
               <Monitor size={14} />
             </IconButton>
             <IconButton
-              label="平板宽度"
+              label={messages.workspace.tabletWidth}
               className={
                 device === "tablet" ? "bg-graphite-800 text-cream-100" : ""
               }
@@ -304,7 +310,7 @@ export default function Home() {
               <Tablet size={14} />
             </IconButton>
             <IconButton
-              label="手机宽度"
+              label={messages.workspace.mobileWidth}
               className={
                 device === "mobile" ? "bg-graphite-800 text-cream-100" : ""
               }
@@ -313,16 +319,20 @@ export default function Home() {
               <Smartphone size={14} />
             </IconButton>
           </div>
-          <IconButton label="刷新预览" onClick={handleRefresh}>
+          <IconButton
+            label={messages.workspace.refreshPreview}
+            onClick={handleRefresh}
+          >
             <RefreshCw size={14} />
           </IconButton>
           <IconButton
-            label="复制错误"
+            label={messages.workspace.copyError}
             onClick={handleCopyError}
             disabled={!previewError}
           >
             <Copy size={14} />
           </IconButton>
+          <LocaleToggle />
         </div>
       </div>
       <div className="min-h-0 flex-1">
@@ -332,7 +342,7 @@ export default function Home() {
             className="flex h-full flex-col items-center justify-center gap-2 bg-graphite-950 text-graphite-300"
           >
             <Loader2 size={22} className="animate-spin text-ember-500" />
-            <p className="text-xs">正在加载项目内容…</p>
+            <p className="text-xs">{messages.common.loadingContent}</p>
           </div>
         ) : tab === "preview" ? (
           <PreviewPane

@@ -1,6 +1,7 @@
 "use client";
 
 import { Boxes, Pencil, Plus, Trash2 } from "lucide-react";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import type { ProjectSummary } from "@/lib/contracts/project";
 import { statusLabel } from "@/lib/client/format";
 import { Button } from "@/components/ui/Button";
@@ -23,6 +24,8 @@ export function ProjectSidebar({
   onRename: (projectId: string) => void;
   onDelete: (projectId: string) => void;
 }) {
+  const { locale, messages } = usePreferences();
+
   return (
     <aside className="flex min-h-0 flex-col border-r border-graphite-800 bg-graphite-950">
       <div className="flex items-center gap-2.5 px-4 py-4">
@@ -33,9 +36,9 @@ export function ProjectSidebar({
           <p className="text-sm font-semibold text-cream-100">Mica</p>
           <p
             className="truncate text-[11px] text-graphite-300"
-            title="AI 应用构建工作台"
+            title={messages.sidebar.subtitle}
           >
-            AI 应用构建工作台
+            {messages.sidebar.subtitle}
           </p>
         </div>
       </div>
@@ -43,24 +46,24 @@ export function ProjectSidebar({
       <div className="px-3">
         <Button variant="primary" className="w-full" onClick={onCreate}>
           <Plus size={15} />
-          新建项目
+          {messages.sidebar.newProject}
         </Button>
       </div>
 
       <div className="mt-4 flex min-h-0 flex-1 flex-col px-2">
         <p className="px-2 pb-2 text-[11px] font-medium uppercase tracking-wider text-graphite-300">
-          项目
+          {messages.sidebar.projects}
         </p>
         <div className="min-h-0 flex-1 space-y-1 overflow-y-auto pb-3">
           {loading ? (
             <p className="px-2 py-2 text-xs text-graphite-300">
-              正在加载项目…
+              {messages.sidebar.loading}
             </p>
           ) : null}
 
           {!loading && projects.length === 0 ? (
             <p className="px-2 py-2 text-xs leading-5 text-graphite-300">
-              还没有项目。输入一个想法开始构建。
+              {messages.sidebar.empty}
             </p>
           ) : null}
 
@@ -68,11 +71,14 @@ export function ProjectSidebar({
             const selected = project.id === selectedProjectId;
             const projectMeta = `${
               project.latestVersion
-                ? `版本 ${project.latestVersion.number} · ${project.latestVersion.title}`
-                : "尚无版本"
+                ? messages.common.versionWithTitle(
+                    project.latestVersion.number,
+                    project.latestVersion.title
+                  )
+                : messages.common.noVersion
             }${
               project.latestRunStatus
-                ? ` · ${statusLabel(project.latestRunStatus)}`
+                ? ` · ${statusLabel(project.latestRunStatus, locale)}`
                 : ""
             }`;
 
@@ -106,7 +112,7 @@ export function ProjectSidebar({
                 </button>
                 <div className="absolute right-1 top-1 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                   <IconButton
-                    label="重命名项目"
+                    label={messages.sidebar.rename}
                     onClick={(event) => {
                       event.stopPropagation();
                       onRename(project.id);
@@ -115,7 +121,7 @@ export function ProjectSidebar({
                     <Pencil size={13} />
                   </IconButton>
                   <IconButton
-                    label="删除项目"
+                    label={messages.sidebar.delete}
                     onClick={(event) => {
                       event.stopPropagation();
                       onDelete(project.id);
@@ -131,7 +137,7 @@ export function ProjectSidebar({
       </div>
 
       <div className="border-t border-graphite-800 px-4 py-3 text-[11px] text-graphite-300">
-        桌面工作台 · 匿名访客
+        {messages.sidebar.footer}
       </div>
     </aside>
   );

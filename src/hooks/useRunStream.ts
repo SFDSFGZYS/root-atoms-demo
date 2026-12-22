@@ -1,11 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
+import { ApiError } from "@/lib/client/api";
 import { readNdjsonStream } from "@/lib/client/ndjson";
 import {
   applyRunStreamEvent,
   createRunStreamState,
 } from "@/lib/client/run-stream";
+import { localizeError } from "@/lib/i18n/error-message";
 
 interface SubmitRunInput {
   projectId: string;
@@ -15,6 +18,7 @@ interface SubmitRunInput {
 }
 
 export function useRunStream() {
+  const { messages } = usePreferences();
   const [state, setState] = useState(createRunStreamState);
   const [isRunning, setIsRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,10 +62,13 @@ export function useRunStream() {
 
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as {
-          error?: { message?: string };
+          error?: { code?: string; message?: string };
         } | null;
-        throw new Error(
-          body?.error?.message ?? `运行请求失败（HTTP ${response.status}）`
+        throw new ApiError(
+          body?.error?.message ??
+            messages.errors.requestFailed(response.status),
+          body?.error?.code,
+          response.status
         );
       }
 
@@ -80,11 +87,9 @@ export function useRunStream() {
       }
 
       if (runError instanceof DOMException && runError.name === "AbortError") {
-        setError("运行已停止");
+        setError(messages.errors.runStopped);
       } else {
-        setError(
-          runError instanceof Error ? runError.message : "运行失败，请重试"
-        );
+        setError(localizeError(runError, messages));
       }
     } finally {
       runningRef.current = false;
@@ -100,7 +105,7 @@ export function useRunStream() {
         console.error("运行结束后的刷新失败", callbackError);
       }
     }
-  }, []);
+  }, [messages]);
 
   const stop = useCallback(() => {
     abortRef.current?.abort();

@@ -1,0 +1,130 @@
+import type { AppMessages } from "./types";
+
+export const enUS: AppMessages = {
+  common: {
+    system: "System",
+    you: "You",
+    status: {
+      running: "Running",
+      completed: "Completed",
+      failed: "Failed",
+      interrupted: "Interrupted",
+    },
+    versionNumber: (number) => `Version ${number}`,
+    versionWithTitle: (number, title) => `Version ${number} · ${title}`,
+    noVersion: "No versions yet",
+    loadingContent: "Loading project content…",
+  },
+  sidebar: {
+    subtitle: "AI app-building workbench",
+    newProject: "New project",
+    projects: "Projects",
+    loading: "Loading projects…",
+    empty: "No projects yet. Describe an idea to start building.",
+    rename: "Rename project",
+    delete: "Delete project",
+    footer: "Desktop workbench · Anonymous visitor",
+    collapse: "Collapse project sidebar",
+    expand: "Expand project sidebar",
+  },
+  chat: {
+    startTitle: "Start from an idea",
+    startDescription:
+      "Describe the system you want to build. The Agent team will plan, code, validate, and deliver a version.",
+    noRunsTitle: "No runs yet",
+    noRunsDescription:
+      "Describe a change and submit it to start the first build.",
+    newProjectTitle: "New project",
+    noVersionSelected: "No version selected",
+    currentVersion: (number, title) =>
+      `Current version: Version ${number} · ${title}`,
+    runRecord: "Run history",
+    currentRun: "Current run",
+    promptLabel: "Request description",
+    placeholderCreate: "Describe the system you want to build",
+    placeholderModify: "Describe what you want to change…",
+    inputHint: "Enter to submit · Shift+Enter for a new line",
+    submit: "Submit request",
+    stop: "Stop generation",
+    streaming: "Streaming",
+    expandActivity: "Expand activity",
+    collapseActivity: "Collapse activity",
+    noActivity: "No activity yet",
+    versionSaved: "Version saved",
+    runStatus: (status) => `Run status: ${status}`,
+    examples: {
+      accounting:
+        "Build an expense tracker with income and expense records, category filters, and a monthly summary.",
+      game:
+        "Build a casual game with keyboard movement, collisions, and scoring.",
+    },
+  },
+  preview: {
+    generating: "Generating preview…",
+    noVersion: "No version yet",
+    currentStage: (stage) =>
+      `Current stage: ${stage}. The preview will load automatically when complete.`,
+    emptyDescription:
+      "Describe a request on the left and submit it. The interactive preview will appear here after the Agent finishes building.",
+    runtimeError: (message) => `Preview runtime error: ${message}`,
+    unknownError: "Unknown error",
+    iframeTitle: "Generated app preview",
+  },
+  source: {
+    noSourceTitle: "No source code yet",
+    noSourceBody:
+      "After the first version is generated, switch between index.html, styles.css, and app.js here.",
+    files: "Files",
+    selectFile: "Select source file",
+  },
+  versions: {
+    label: "Version",
+    choose: "Select version",
+    option: (number, title) => `Version ${number} · ${title}`,
+    badge: (number) => `Version ${number}`,
+    preview: "Preview version",
+    continue: "Continue from this version",
+    restore: "Restore this version",
+  },
+  workspace: {
+    preview: "Preview",
+    source: "Source",
+    viewAria: "Workspace view",
+    desktopWidth: "Desktop width",
+    tabletWidth: "Tablet width",
+    mobileWidth: "Mobile width",
+    refreshPreview: "Refresh preview",
+    copyError: "Copy error",
+    switchToEnglish: "Switch to English",
+    switchToChinese: "Switch to Chinese",
+    switchToLight: "Switch to light theme",
+    switchToDark: "Switch to dark theme",
+  },
+  dialogs: {
+    renameTitle: "New project name",
+    deleteConfirm:
+      "Delete this project and all of its versions? This cannot be undone.",
+  },
+  errors: {
+    operationFailed: "Something went wrong. Please try again.",
+    noProject: "No project selected.",
+    runStopped: "Generation stopped.",
+    runFailed: "Generation failed. Please try again.",
+    requestFailed: (status) => `Request failed (HTTP ${status}).`,
+    streamInvalidJson: "The run stream contains invalid JSON.",
+    streamUnavailable: "The response has no readable stream.",
+    streamEndedEarly: "The run stream ended unexpectedly.",
+    codes: {
+      INVALID_REQUEST: "Invalid request.",
+      NOT_FOUND: "The requested item was not found or is not accessible.",
+      RATE_LIMITED: "You have reached today's generation limit.",
+      MODEL_TIMEOUT: "The model timed out. Please try again.",
+      MODEL_UNAVAILABLE: "The model service is temporarily unavailable.",
+      INVALID_MODEL_OUTPUT: "The model returned an invalid response.",
+      VALIDATION_FAILED: "The generated result did not pass validation.",
+      REVIEW_REJECTED: "The generated result did not pass review.",
+      PREVIEW_ASSEMBLY_FAILED: "Failed to assemble the preview.",
+      INTERNAL_ERROR: "Something went wrong on the server.",
+    },
+  },
+};

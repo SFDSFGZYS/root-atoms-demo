@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Box, TriangleAlert } from "lucide-react";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import type { GeneratedFiles } from "@/lib/contracts/version";
 import { PREVIEW_SANDBOX } from "@/lib/contracts/preview";
 import { assembleClientPreview } from "@/lib/client/preview";
@@ -29,6 +30,7 @@ export function PreviewPane({
   stage: string | null;
   onErrorChange: (error: string | null) => void;
 }) {
+  const { messages } = usePreferences();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [runtimeError, setRuntimeError] = useState<string | null>(null);
 
@@ -48,7 +50,9 @@ export function PreviewPane({
         event.data?.source === "mica-preview" &&
         event.data?.type === "runtime-error"
       ) {
-        const message = String(event.data.message ?? "未知错误");
+        const message = String(
+          event.data.message ?? messages.preview.unknownError
+        );
         setRuntimeError(message);
         onErrorChange(message);
       }
@@ -56,7 +60,7 @@ export function PreviewPane({
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [onErrorChange]);
+  }, [messages, onErrorChange]);
 
   if (!files) {
     return (
@@ -66,12 +70,14 @@ export function PreviewPane({
             <Box size={22} />
           </div>
           <h2 className="mt-4 text-sm font-semibold text-graphite-800">
-            {running ? "正在生成预览…" : "尚未生成版本"}
+            {running
+              ? messages.preview.generating
+              : messages.preview.noVersion}
           </h2>
           <p className="mt-2 text-xs leading-5 text-graphite-600">
             {running && stage
-              ? `当前阶段：${stage}。完成后预览会自动加载。`
-              : "在左侧描述需求并提交，Agent 完成构建后会在这里显示可交互预览。"}
+              ? messages.preview.currentStage(stage)
+              : messages.preview.emptyDescription}
           </p>
         </div>
       </div>
@@ -83,7 +89,9 @@ export function PreviewPane({
       {runtimeError ? (
         <div className="flex items-start gap-2 border-b border-danger/30 bg-danger/10 px-4 py-2 text-xs text-red-900">
           <TriangleAlert size={14} className="mt-0.5 shrink-0" />
-          <p className="min-w-0 break-words">预览运行错误：{runtimeError}</p>
+          <p className="min-w-0 break-words">
+            {messages.preview.runtimeError(runtimeError)}
+          </p>
         </div>
       ) : null}
       <div className="min-h-0 flex-1 overflow-auto p-4">
@@ -94,7 +102,7 @@ export function PreviewPane({
           <iframe
             ref={iframeRef}
             key={refreshKey}
-            title="生成应用预览"
+            title={messages.preview.iframeTitle}
             sandbox={PREVIEW_SANDBOX}
             srcDoc={previewDocument}
             className="h-full w-full border-0 bg-white"

@@ -120,13 +120,13 @@ export interface PreferencesContextValue {
 }
 ```
 
-- [ ] **步骤 1：先更新需求文档**
+- [x] **步骤 1：先更新需求文档**
 
 在 `docs/PRD.md` 的页面与功能需求中补充：工作台支持中英文界面切换、深色/浅色主题切换和项目栏收起/展开；历史内容与生成应用正文不自动翻译。同步在 `docs/ARCHITECTURE.md` 的代码结构与安全说明中记录三个非敏感偏好 Cookie。
 
 提交前确认文档描述与本节“范围与交互决策”一致。
 
-- [ ] **步骤 2：写失败测试**
+- [x] **步骤 2：写失败测试**
 
 创建 `tests/i18n/messages.test.ts`：
 
@@ -214,7 +214,7 @@ pnpm test -- tests/i18n/messages.test.ts tests/client/preferences-provider.test.
 
 预期：因为 i18n 与 Provider 文件尚不存在而失败。
 
-- [ ] **步骤 3：实现字典类型与两份完整字典**
+- [x] **步骤 3：实现字典类型与两份完整字典**
 
 `src/lib/i18n/types.ts`：
 
@@ -613,7 +613,7 @@ export function getMessages(locale: Locale): AppMessages {
 }
 ```
 
-- [ ] **步骤 4：实现偏好 Cookie、Provider 与语言按钮**
+- [x] **步骤 4：实现偏好 Cookie、Provider 与语言按钮**
 
 `src/lib/preferences.ts` 一次性定义三项偏好常量、解析函数和 Context 类型，后续任务直接复用：
 
@@ -833,7 +833,7 @@ export function LocaleToggle() {
 }
 ```
 
-- [ ] **步骤 5：迁移界面文案与格式化函数**
+- [x] **步骤 5：迁移界面文案与格式化函数**
 
 按以下映射替换硬编码中文，所有组件通过 `usePreferences()` 取得 `messages`、`locale`：
 
@@ -918,7 +918,7 @@ window.prompt(messages.dialogs.renameTitle, current?.name ?? "");
 window.confirm(messages.dialogs.deleteConfirm);
 ```
 
-- [ ] **步骤 6：为客户端与 API 错误增加稳定映射**
+- [x] **步骤 6：为客户端与 API 错误增加稳定映射**
 
 在 `src/lib/client/ndjson.ts` 增加：
 
@@ -988,7 +988,7 @@ it("提前结束时抛出带稳定错误码的 RunStreamError", async () => {
 });
 ```
 
-- [ ] **步骤 7：运行验证并做中英文双页面检查**
+- [x] **步骤 7：运行验证并做中英文双页面检查**
 
 ```powershell
 pnpm test -- tests/i18n/messages.test.ts tests/client/preferences-provider.test.tsx tests/client/ndjson.test.ts
@@ -1006,7 +1006,7 @@ pnpm build
 - 控制台错误 0、页面异常 0、无横向溢出；
 - 保存 `docs/verification/screenshots/i18n-en-1280x800.png`。
 
-- [ ] **步骤 8：更新验证记录并提交**
+- [x] **步骤 8：更新验证记录并提交**
 
 更新 `README.md`、`docs/verification/README.md` 和 `docs/DEPLOYMENT.md`（说明偏好 Cookie 不是密钥），执行：
 

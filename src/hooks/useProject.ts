@@ -1,17 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { apiRequest } from "@/lib/client/api";
+import { localizeError } from "@/lib/i18n/error-message";
 import type {
   Project,
   ProjectDetail,
   ProjectSummary,
 } from "@/lib/contracts/project";
 import type { Version } from "@/lib/contracts/version";
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "操作失败，请重试";
-}
 
 let initialProjectsPromise: Promise<ProjectSummary[]> | null = null;
 
@@ -30,6 +28,7 @@ function loadInitialProjects(): Promise<ProjectSummary[]> {
   return initialProjectsPromise;
 }
 export function useProject() {
+  const { messages } = usePreferences();
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
     null
@@ -42,6 +41,10 @@ export function useProject() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const requestRef = useRef(0);
+  const describeError = useCallback(
+    (error: unknown) => localizeError(error, messages),
+    [messages]
+  );
 
   const loadProjects = useCallback(async () => {
     try {
@@ -51,10 +54,10 @@ export function useProject() {
       setProjects(data.projects);
       return data.projects;
     } catch (loadError) {
-      setError(errorMessage(loadError));
+      setError(describeError(loadError));
       throw loadError;
     }
-  }, []);
+  }, [describeError]);
 
   useEffect(() => {
     let active = true;
@@ -68,7 +71,7 @@ export function useProject() {
         }
       } catch (loadError) {
         if (active) {
-          setError(errorMessage(loadError));
+          setError(describeError(loadError));
         }
       } finally {
         if (active) {
@@ -80,43 +83,46 @@ export function useProject() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [describeError]);
 
-  const selectProject = useCallback(async (projectId: string) => {
-    const requestId = requestRef.current + 1;
-    requestRef.current = requestId;
-    setSelectedProjectId(projectId);
-    window.localStorage.setItem("mica:selectedProjectId", projectId);
-    setDetail(null);
-    setSelectedVersionId(null);
-    setDetailLoading(true);
-    setError(null);
-
-    try {
-      const nextDetail = await apiRequest<ProjectDetail>(
-        `/api/projects/${projectId}`
-      );
-
-      if (requestRef.current !== requestId) {
-        return;
-      }
-
-      setDetail(nextDetail);
-      setSelectedVersionId(nextDetail.versions[0]?.id ?? null);
-    } catch (loadError) {
-      if (requestRef.current !== requestId) {
-        return;
-      }
-
-      setError(errorMessage(loadError));
+  const selectProject = useCallback(
+    async (projectId: string) => {
+      const requestId = requestRef.current + 1;
+      requestRef.current = requestId;
+      setSelectedProjectId(projectId);
+      window.localStorage.setItem("mica:selectedProjectId", projectId);
       setDetail(null);
       setSelectedVersionId(null);
-    } finally {
-      if (requestRef.current === requestId) {
-        setDetailLoading(false);
+      setDetailLoading(true);
+      setError(null);
+
+      try {
+        const nextDetail = await apiRequest<ProjectDetail>(
+          `/api/projects/${projectId}`
+        );
+
+        if (requestRef.current !== requestId) {
+          return;
+        }
+
+        setDetail(nextDetail);
+        setSelectedVersionId(nextDetail.versions[0]?.id ?? null);
+      } catch (loadError) {
+        if (requestRef.current !== requestId) {
+          return;
+        }
+
+        setError(describeError(loadError));
+        setDetail(null);
+        setSelectedVersionId(null);
+      } finally {
+        if (requestRef.current === requestId) {
+          setDetailLoading(false);
+        }
       }
-    }
-  }, []);
+    },
+    [describeError]
+  );
 
   useEffect(() => {
     if (loading || selectedProjectId || projects.length === 0) {
@@ -162,10 +168,10 @@ export function useProject() {
       );
     } catch (loadError) {
       if (requestRef.current === requestId) {
-        setError(errorMessage(loadError));
+        setError(describeError(loadError));
       }
     }
-  }, [selectedProjectId]);
+  }, [describeError, selectedProjectId]);
 
   const createProject = useCallback(
     async (prompt: string, name?: string | null) => {
@@ -195,11 +201,11 @@ export function useProject() {
         setError(null);
         return created;
       } catch (createError) {
-        setError(errorMessage(createError));
+        setError(describeError(createError));
         throw createError;
       }
     },
-    []
+    [describeError]
   );
 
   const renameProject = useCallback(
@@ -215,11 +221,11 @@ export function useProject() {
           await refreshDetail();
         }
       } catch (renameError) {
-        setError(errorMessage(renameError));
+        setError(describeError(renameError));
         throw renameError;
       }
     },
-    [loadProjects, refreshDetail, selectedProjectId]
+    [describeError, loadProjects, refreshDetail, selectedProjectId]
   );
 
   const deleteProject = useCallback(
@@ -236,17 +242,17 @@ export function useProject() {
           setDetailLoading(false);
         }
       } catch (deleteError) {
-        setError(errorMessage(deleteError));
+        setError(describeError(deleteError));
         throw deleteError;
       }
     },
-    [loadProjects, selectedProjectId]
+    [describeError, loadProjects, selectedProjectId]
   );
 
   const restoreVersion = useCallback(
     async (versionId: string) => {
       if (!selectedProjectId) {
-        throw new Error("未选择项目");
+        throw new Error(messages.errors.noProject);
       }
 
       try {
@@ -258,11 +264,11 @@ export function useProject() {
         setSelectedVersionId(data.version.id);
         return data.version;
       } catch (restoreError) {
-        setError(errorMessage(restoreError));
+        setError(describeError(restoreError));
         throw restoreError;
       }
     },
-    [refreshDetail, selectedProjectId]
+    [describeError, messages, refreshDetail, selectedProjectId]
   );
 
   const selectVersion = useCallback((versionId: string) => {

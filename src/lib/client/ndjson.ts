@@ -1,6 +1,21 @@
 import { RunStreamEventSchema } from "@/lib/contracts/events";
 import type { RunStreamEvent } from "@/lib/contracts/events";
 
+export type RunStreamErrorCode =
+  | "INVALID_JSON"
+  | "NO_BODY"
+  | "ENDED_EARLY";
+
+export class RunStreamError extends Error {
+  constructor(
+    public readonly code: RunStreamErrorCode,
+    message: string
+  ) {
+    super(message);
+    this.name = "RunStreamError";
+  }
+}
+
 export interface ReadNdjsonStreamOptions {
   requireTerminalRun?: boolean;
 }
@@ -20,7 +35,7 @@ function dispatchLine(
   try {
     json = JSON.parse(trimmed);
   } catch {
-    throw new Error("运行流包含非法 JSON");
+    throw new RunStreamError("INVALID_JSON", "运行流包含非法 JSON");
   }
 
   const parsed = RunStreamEventSchema.safeParse(json);
@@ -40,7 +55,7 @@ export async function readNdjsonStream(
   options: ReadNdjsonStreamOptions = {}
 ): Promise<void> {
   if (!response.body) {
-    throw new Error("响应没有可读流");
+    throw new RunStreamError("NO_BODY", "响应没有可读流");
   }
 
   const reader = response.body.getReader();
@@ -71,6 +86,6 @@ export async function readNdjsonStream(
   }
 
   if (options.requireTerminalRun && !sawTerminalRun) {
-    throw new Error("运行流提前结束");
+    throw new RunStreamError("ENDED_EARLY", "运行流提前结束");
   }
 }

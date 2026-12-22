@@ -63,6 +63,8 @@ src/
       projects/[projectId]/runs/route.ts
       projects/[projectId]/versions/[versionId]/restore/route.ts
   components/
+    providers/
+    preferences/
     layout/
     projects/
     chat/
@@ -71,12 +73,20 @@ src/
     preview/
     source/
     ui/
-  lib/contracts/
-    project.ts
-    run.ts
-    version.ts
-    events.ts
-    errors.ts
+  lib/
+    contracts/
+      project.ts
+      run.ts
+      version.ts
+      events.ts
+      errors.ts
+    i18n/
+      types.ts
+      zh-CN.ts
+      en-US.ts
+      index.ts
+      error-message.ts
+    preferences.ts
   server/
     agent/
       pipeline.ts
@@ -124,6 +134,11 @@ app/api -> server/services -> server/repositories
 server/services -> server/agent -> server/llm
 server/preview -> lib/contracts
 ```
+
+界面偏好约定：
+
+- 工作台界面文案统一来自 `src/lib/i18n`；用户内容、历史消息和生成应用正文不自动翻译。
+- `PreferencesProvider` 管理 `zh-CN`/`en-US`、`dark`/`light` 和 `sidebarCollapsed`，并通过非敏感 Cookie 持久化；根布局读取 Cookie 输出初始 `<html lang>`、`data-theme` 和 `data-sidebar-collapsed`。
 
 禁止：
 

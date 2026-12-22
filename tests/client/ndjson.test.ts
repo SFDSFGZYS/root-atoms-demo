@@ -97,5 +97,17 @@ describe("readNdjsonStream", () => {
     ).resolves.toBeUndefined();
     expect(events).toHaveLength(2);
   });
+
+  it("提前结束时抛出带稳定错误码的 RunStreamError", async () => {
+    const response = responseOf([
+      `{"type":"run","runId":"${uuid}","status":"running","stage":"lead"}\n`,
+    ]);
+
+    await expect(
+      readNdjsonStream(response, () => undefined, {
+        requireTerminalRun: true,
+      })
+    ).rejects.toMatchObject({ code: "ENDED_EARLY" });
+  });
 });
 

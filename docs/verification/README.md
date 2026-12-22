@@ -36,6 +36,7 @@
 | 后续增强：即时反馈与首包提速 | 项目切换 loading、提交即反馈、事件并发持久化、图标放大、模型重试 reset | 通过 | 首个模型增量约 3.0 秒；[切换加载](screenshots/responsive-project-loading-1280x800.png)、[提交即反馈](screenshots/responsive-submit-pending-1280x800.png) |
 | 后续修复：EdgeOne 超时与运行状态收敛 | 新部署资源校验、真实模型端到端、并发刷新、数据库状态、预览沙箱和访客隔离 | 通过 | 流约 34 秒完整关闭；版本 1 保存成功；[线上流式截图](screenshots/deployed-streaming-1280x800.png)、[线上完成截图](screenshots/deployed-complete-1280x800.png) |
 | 后续体验：移除实时旅行示例 | 组件回归测试、生产构建、真实浏览器截图 | 通过 | 仅保留记账和小游戏两个离线示例；26 个测试文件、175 个测试；[初始状态截图](screenshots/examples-travel-removed-1280x800.png) |
+| 工作台偏好 1/4：中英文切换 | 字典/Provider 测试、完整质量门禁、生产构建真实浏览器 | 通过 | 28 个测试文件、179 个测试；刷新保持语言；[英文界面](screenshots/i18n-en-1280x800.png) |
 
 ## 任务 1：脚手架与工程基线
 
@@ -395,6 +396,27 @@
   - 控制台错误 0，页面异常 0；
   - 验证创建的临时访客已清理；
   - [移除旅行示例后的初始状态](screenshots/examples-travel-removed-1280x800.png)。
+
+## 2026-12-22 工作台偏好设置（1/4）：中英文切换
+
+- 实现：
+  - 新增 `zh-CN` 与 `en-US` 类型化字典、`PreferencesProvider` 和工具栏语言按钮；
+  - 根布局读取 `mica_locale` Cookie，首屏直接输出正确的 `<html lang>`；
+  - 工作台导航、工具栏、对话区、活动卡、版本区、预览/源码空状态、对话框和内置错误文案接入字典；
+  - 用户内容、历史记录和生成应用正文不自动翻译；英文界面下示例提示词使用英文。
+- 自动化验证：
+  - 字典结构与关键文案测试通过；
+  - 语言切换测试覆盖界面、`document.documentElement.lang` 与 Cookie；
+  - `pnpm lint`：通过；
+  - `pnpm typecheck`：通过；
+  - `pnpm test`：28 个测试文件、179 个测试通过；
+  - `pnpm build`：通过。
+- 浏览器验证（生产构建，`1280x800`）：
+  - 默认语言 `zh-CN`，点击语言按钮后切换为 `en-US`；
+  - 侧栏、对话区、工具栏、示例和空状态均显示英文；
+  - 刷新后语言保持为英文，无横向溢出；
+  - 控制台错误 0、页面异常 0；验证访客已清理；
+  - [英文界面 1280×800](screenshots/i18n-en-1280x800.png)。
 
 ## 后续约定
 

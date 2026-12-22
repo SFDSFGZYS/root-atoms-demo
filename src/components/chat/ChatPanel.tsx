@@ -2,20 +2,17 @@
 
 import { useMemo, useState } from "react";
 import { CircleAlert, Loader2 } from "lucide-react";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import type { RunStreamEvent } from "@/lib/contracts/events";
 import type { ProjectDetail } from "@/lib/contracts/project";
 import type { RunEvent, RunStatus } from "@/lib/contracts/run";
+import type { AppMessages, Locale } from "@/lib/i18n/types";
 import { ActivityCard, type ActivityEntry } from "@/components/activity/ActivityCard";
 import { VersionCard } from "@/components/versions/VersionCard";
 import { Composer } from "@/components/chat/Composer";
 import { UserMessage } from "@/components/chat/UserMessage";
 import { AgentMessage } from "@/components/chat/AgentMessage";
 import { statusLabel } from "@/lib/client/format";
-
-const examples = [
-  "做一个可以记录收支、分类筛选并查看月度汇总的记账系统。",
-  "做一个可以移动、碰撞和计分的休闲小游戏。",
-];
 
 function runEventToEntry(event: RunEvent): ActivityEntry {
   return {
@@ -26,13 +23,17 @@ function runEventToEntry(event: RunEvent): ActivityEntry {
   };
 }
 
-function streamEventToEntry(event: RunStreamEvent): ActivityEntry | null {
+function streamEventToEntry(
+  event: RunStreamEvent,
+  locale: Locale,
+  messages: AppMessages
+): ActivityEntry | null {
   switch (event.type) {
     case "run":
       return {
         agent: "system",
         type: "run",
-        title: `运行状态：${statusLabel(event.status)}`,
+        title: messages.chat.runStatus(statusLabel(event.status, locale)),
         detail: { stage: event.stage },
       };
     case "stage":
@@ -56,7 +57,7 @@ function streamEventToEntry(event: RunStreamEvent): ActivityEntry | null {
       return {
         agent: "system",
         type: "version",
-        title: "版本已保存",
+        title: messages.chat.versionSaved,
         detail: { versionId: event.version.id, number: event.version.number },
       };
     case "error":
@@ -110,6 +111,7 @@ export function ChatPanel({
   onContinueVersion: (versionId: string) => void;
   onRestoreVersion: (versionId: string) => void;
 }) {
+  const { locale, messages } = usePreferences();
   const [draft, setDraft] = useState("");
   const selectedVersion = project?.versions.find(
     (version) => version.id === selectedVersionId
@@ -118,19 +120,24 @@ export function ChatPanel({
   const liveEntries = useMemo(
     () =>
       liveEvents
-        .map(streamEventToEntry)
+        .map((event) => streamEventToEntry(event, locale, messages))
         .filter((entry): entry is ActivityEntry => entry !== null),
-    [liveEvents]
+    [liveEvents, locale, messages]
   );
 
+  const examples = [
+    messages.chat.examples.accounting,
+    messages.chat.examples.game,
+  ];
   const liveMessages = liveEvents.filter((event) => event.type === "message");
   const streamingEntries = Object.entries(streaming).filter(
     ([, content]) => content.length > 0
   );
-  const displayProjectName = project?.project.name ?? projectName ?? "新项目";
+  const displayProjectName =
+    project?.project.name ?? projectName ?? messages.chat.newProjectTitle;
   const versionLabel = selectedVersion
-    ? `当前版本：版本 ${selectedVersion.number} · ${selectedVersion.title}`
-    : "尚未选择版本";
+    ? messages.chat.currentVersion(selectedVersion.number, selectedVersion.title)
+    : messages.chat.noVersionSelected;
   const liveVersionEvent = liveEvents.find((event) => event.type === "version");
   const liveVersion =
     liveVersionEvent?.type === "version" ? liveVersionEvent.version : null;
@@ -179,7 +186,7 @@ export function ChatPanel({
             className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed border-graphite-700 py-12 text-xs text-graphite-300"
           >
             <Loader2 size={18} className="animate-spin text-ember-500" />
-            <span>正在加载项目内容…</span>
+            <span>{messages.common.loadingContent}</span>
           </div>
         ) : null}
 
@@ -193,10 +200,10 @@ export function ChatPanel({
         {!project && !detailLoading && !livePrompt && !isRunning ? (
           <div className="rounded-md border border-dashed border-graphite-700 p-4">
             <p className="text-sm font-medium text-cream-100">
-              从一个想法开始
+              {messages.chat.startTitle}
             </p>
             <p className="mt-1 text-xs leading-5 text-graphite-300">
-              描述你想构建的系统，Agent 团队会完成规划、编码、校验和版本交付。
+              {messages.chat.startDescription}
             </p>
             <div className="mt-3 space-y-2">
               {examples.map((example) => (
@@ -216,10 +223,10 @@ export function ChatPanel({
         {project && persistedRuns.length === 0 && !livePrompt && !isRunning ? (
           <div className="rounded-md border border-dashed border-graphite-700 p-4">
             <p className="text-sm font-medium text-cream-100">
-              还没有运行记录
+              {messages.chat.noRunsTitle}
             </p>
             <p className="mt-1 text-xs leading-5 text-graphite-300">
-              描述修改需求并提交，开始第一次构建。
+              {messages.chat.noRunsDescription}
             </p>
           </div>
         ) : null}
@@ -242,7 +249,7 @@ export function ChatPanel({
                   />
                 ))}
               <ActivityCard
-                title="运行记录"
+                title={messages.chat.runRecord}
                 agent="system"
                 status={run.status}
                 events={run.events.map(runEventToEntry)}
@@ -283,7 +290,7 @@ export function ChatPanel({
 
         {livePrompt || liveEntries.length > 0 ? (
           <ActivityCard
-            title="本次运行"
+            title={messages.chat.currentRun}
             agent="system"
             status={liveStatus}
             events={liveEntries}
@@ -310,7 +317,9 @@ export function ChatPanel({
           isRunning={isRunning}
           focusSignal={focusSignal}
           placeholder={
-            project ? "描述你想修改的内容…" : "描述你想构建的系统"
+            project
+              ? messages.chat.placeholderModify
+              : messages.chat.placeholderCreate
           }
         />
       </div>

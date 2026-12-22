@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { FileCode2 } from "lucide-react";
+import { usePreferences } from "@/components/providers/PreferencesProvider";
 import type { GeneratedFiles } from "@/lib/contracts/version";
 
 export function SourcePane({
@@ -13,6 +14,7 @@ export function SourcePane({
   selectedFile: keyof GeneratedFiles;
   onSelectFile: (file: keyof GeneratedFiles) => void;
 }) {
+  const { messages } = usePreferences();
   const content = files?.[selectedFile] ?? "";
   const lines = useMemo(() => content.split("\n"), [content]);
 
@@ -24,11 +26,10 @@ export function SourcePane({
             <FileCode2 size={22} />
           </div>
           <h2 className="mt-4 text-sm font-semibold text-cream-100">
-            尚无可查看的源码
+            {messages.source.noSourceTitle}
           </h2>
           <p className="mt-2 text-xs leading-5 text-graphite-300">
-            生成第一个版本后，可以在这里切换查看 index.html、styles.css 和
-            app.js。
+            {messages.source.noSourceBody}
           </p>
         </div>
       </div>
@@ -45,7 +46,7 @@ export function SourcePane({
     <div className="flex h-full min-h-0 bg-graphite-950">
       <div className="w-40 shrink-0 border-r border-graphite-800 p-2">
         <p className="px-2 pb-2 text-[11px] font-medium uppercase tracking-wider text-graphite-300">
-          文件
+          {messages.source.files}
         </p>
         <div className="space-y-0.5">
           {fileOptions.map((file) => (
