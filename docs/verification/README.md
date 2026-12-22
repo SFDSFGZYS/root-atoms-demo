@@ -37,6 +37,7 @@
 | 后续修复：EdgeOne 超时与运行状态收敛 | 新部署资源校验、真实模型端到端、并发刷新、数据库状态、预览沙箱和访客隔离 | 通过 | 流约 34 秒完整关闭；版本 1 保存成功；[线上流式截图](screenshots/deployed-streaming-1280x800.png)、[线上完成截图](screenshots/deployed-complete-1280x800.png) |
 | 后续体验：移除实时旅行示例 | 组件回归测试、生产构建、真实浏览器截图 | 通过 | 仅保留记账和小游戏两个离线示例；26 个测试文件、175 个测试；[初始状态截图](screenshots/examples-travel-removed-1280x800.png) |
 | 工作台偏好 1/4：中英文切换 | 字典/Provider 测试、完整质量门禁、生产构建真实浏览器 | 通过 | 28 个测试文件、179 个测试；刷新保持语言；[英文界面](screenshots/i18n-en-1280x800.png) |
+| 工作台偏好 2/4：深浅主题切换 | 主题 CSS/Provider/预览错误测试、完整质量门禁、生产构建真实浏览器 | 通过 | 31 个测试文件、182 个测试；深色/浅色刷新保持；[深色界面](screenshots/theme-dark-1280x800.png)、[浅色界面](screenshots/theme-light-1280x800.png) |
 
 ## 任务 1：脚手架与工程基线
 
@@ -417,6 +418,29 @@
   - 刷新后语言保持为英文，无横向溢出；
   - 控制台错误 0、页面异常 0；验证访客已清理；
   - [英文界面 1280×800](screenshots/i18n-en-1280x800.png)。
+
+## 2026-12-22 工作台偏好设置（2/4）：深浅主题切换
+
+- 实现：
+  - `globals.css` 使用 `@theme inline`，将颜色 token 映射到 `--mica-*` 运行时变量；
+  - 新增 `:root[data-theme="dark"]` 与 `:root[data-theme="light"]` 两套主题；
+  - 新增 `ThemeToggle` 并接入工作台工具栏，通过 `mica_theme` Cookie 持久化；
+  - 危险按钮、对话错误和预览运行时错误统一改用主题化或固定深色错误前景；
+  - 预览空状态和运行时错误条使用主题无关的深色文字，保证浅色画布上可读。
+- 自动化验证：
+  - `pnpm test -- tests/client/theme-switch.test.tsx tests/theme/css-tokens.test.ts`：2 个测试通过；
+  - `pnpm test -- tests/client/preview-pane-error.test.tsx`：1 个测试通过；
+  - `pnpm test`：31 个测试文件、182 个测试通过；
+  - `pnpm lint`：通过；
+  - `pnpm typecheck`：通过；
+  - `pnpm build`：通过。
+- 浏览器验证（本地开发服务器，`1280x800`）：
+  - 默认深色主题 `data-theme="dark"`，点击“切换为浅色主题”后变为 `light`；
+  - 刷新后主题保持，`mica_theme=light` Cookie 存在；
+  - 侧栏、对话区、工具栏、预览空状态和源码空状态文字可读；
+  - `htmlScrollWidth`、`htmlClientWidth`、`bodyScrollWidth` 均为 `1280`，无横向溢出；
+  - 控制台错误 0、页面异常 0；
+  - [深色界面 1280×800](screenshots/theme-dark-1280x800.png)、[浅色界面 1280×800](screenshots/theme-light-1280x800.png)。
 
 ## 后续约定
 

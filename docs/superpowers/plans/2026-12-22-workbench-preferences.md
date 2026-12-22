@@ -1040,7 +1040,7 @@ export const THEME_COOKIE = "mica_theme";
 export function parseThemeCookie(value: string | undefined): Theme;
 ```
 
-- [ ] **步骤 1：写失败测试**
+- [x] **步骤 1：写失败测试**
 
 `tests/client/theme-switch.test.tsx`：
 
@@ -1106,7 +1106,7 @@ describe("主题 CSS 变量", () => {
 pnpm test -- tests/client/theme-switch.test.tsx tests/theme/css-tokens.test.ts
 ```
 
-- [ ] **步骤 2：实现运行时主题 CSS**
+- [x] **步骤 2：实现运行时主题 CSS**
 
 将 `src/app/globals.css` 的固定 `@theme` 改为：
 
@@ -1170,7 +1170,7 @@ pnpm test -- tests/client/theme-switch.test.tsx tests/theme/css-tokens.test.ts
 
 将 `Button.tsx` 的 `text-red-200`、`ChatPanel.tsx` 的 `text-red-200`、`PreviewPane.tsx` 的 `text-red-900` 全部改为 `text-danger`，确保浅色主题下错误文本对比度足够。
 
-- [ ] **步骤 3：实现主题切换按钮并接入工具栏**
+- [x] **步骤 3：实现主题切换按钮并接入工具栏**
 
 `src/components/preferences/ThemeToggle.tsx`：
 
@@ -1198,7 +1198,7 @@ export function ThemeToggle() {
 
 在 `page.tsx` 工具栏 `<LocaleToggle />` 后加入 `<ThemeToggle />`。
 
-- [ ] **步骤 4：运行验证与视觉检查**
+- [x] **步骤 4：运行验证与视觉检查**
 
 ```powershell
 pnpm test -- tests/client/theme-switch.test.tsx tests/theme/css-tokens.test.ts
@@ -1217,7 +1217,7 @@ pnpm build
 - 控制台错误 0、横向溢出 0；
 - 保存深色/浅色截图：`docs/verification/screenshots/theme-dark-1280x800.png`、`docs/verification/screenshots/theme-light-1280x800.png`。
 
-- [ ] **步骤 5：更新验证记录并提交**
+- [x] **步骤 5：更新验证记录并提交**
 
 ```powershell
 git add src tests docs

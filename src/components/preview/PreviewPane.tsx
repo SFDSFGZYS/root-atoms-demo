@@ -87,7 +87,7 @@ export function PreviewPane({
   return (
     <div className="flex h-full min-h-0 flex-col bg-canvas">
       {runtimeError ? (
-        <div className="flex items-start gap-2 border-b border-danger/30 bg-danger/10 px-4 py-2 text-xs text-danger">
+        <div className="flex items-start gap-2 border-b border-danger/30 bg-danger/10 px-4 py-2 text-xs text-[#b42318]">
           <TriangleAlert size={14} className="mt-0.5 shrink-0" />
           <p className="min-w-0 break-words">
             {messages.preview.runtimeError(runtimeError)}
