@@ -69,12 +69,12 @@ export function SourcePane({
           <p className="font-mono text-xs text-cream-100">{selectedFile}</p>
         </div>
         <div className="flex min-h-0 flex-1 overflow-auto">
-          <ol className="select-none border-r border-graphite-800 bg-graphite-950 py-3 pl-3 pr-3 text-right font-mono text-[11px] leading-5 text-graphite-600">
+          <ol className="sticky left-0 z-10 h-max shrink-0 select-none border-r border-graphite-800 bg-graphite-950 py-3 pl-3 pr-3 text-right font-mono text-[11px] leading-5 text-graphite-600">
             {lines.map((_, index) => (
               <li key={index}>{index + 1}</li>
             ))}
           </ol>
-          <pre className="min-w-0 flex-1 overflow-x-auto py-3 pl-3 font-mono text-[12px] leading-5 text-cream-100">
+          <pre className="w-max shrink-0 py-3 pl-3 pr-4 font-mono text-[12px] leading-5 text-cream-100">
             <code>{content}</code>
           </pre>
         </div>
