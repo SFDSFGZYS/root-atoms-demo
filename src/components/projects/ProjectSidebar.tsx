@@ -31,7 +31,10 @@ export function ProjectSidebar({
         </div>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-cream-100">Mica</p>
-          <p className="truncate text-[11px] text-graphite-300">
+          <p
+            className="truncate text-[11px] text-graphite-300"
+            title="AI 应用构建工作台"
+          >
             AI 应用构建工作台
           </p>
         </div>
@@ -63,6 +66,15 @@ export function ProjectSidebar({
 
           {projects.map((project) => {
             const selected = project.id === selectedProjectId;
+            const projectMeta = `${
+              project.latestVersion
+                ? `版本 ${project.latestVersion.number} · ${project.latestVersion.title}`
+                : "尚无版本"
+            }${
+              project.latestRunStatus
+                ? ` · ${statusLabel(project.latestRunStatus)}`
+                : ""
+            }`;
 
             return (
               <div
@@ -78,16 +90,17 @@ export function ProjectSidebar({
                   onClick={() => onSelect(project.id)}
                   className="w-full px-3 py-2 pr-16 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember-500"
                 >
-                  <p className="truncate text-sm text-cream-100">
+                  <p
+                    className="truncate text-sm text-cream-100"
+                    title={project.name}
+                  >
                     {project.name}
                   </p>
-                  <p className="mt-0.5 truncate text-[11px] text-graphite-300">
-                    {project.latestVersion
-                      ? `版本 ${project.latestVersion.number} · ${project.latestVersion.title}`
-                      : "尚无版本"}
-                    {project.latestRunStatus
-                      ? ` · ${statusLabel(project.latestRunStatus)}`
-                      : ""}
+                  <p
+                    className="mt-0.5 truncate text-[11px] text-graphite-300"
+                    title={projectMeta}
+                  >
+                    {projectMeta}
                   </p>
                 </button>
                 <div className="absolute right-1 top-1 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">

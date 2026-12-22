@@ -124,6 +124,10 @@ export function ChatPanel({
   const streamingEntries = Object.entries(streaming).filter(
     ([, content]) => content.length > 0
   );
+  const projectName = project?.project.name ?? "新项目";
+  const versionLabel = selectedVersion
+    ? `当前版本：版本 ${selectedVersion.number} · ${selectedVersion.title}`
+    : "尚未选择版本";
   const liveVersionEvent = liveEvents.find((event) => event.type === "version");
   const liveVersion =
     liveVersionEvent?.type === "version" ? liveVersionEvent.version : null;
@@ -151,13 +155,17 @@ export function ChatPanel({
   return (
     <section className="flex min-h-0 flex-col border-r border-graphite-800 bg-graphite-900/40">
       <header className="border-b border-graphite-800 px-4 py-3">
-        <p className="truncate text-sm font-semibold text-cream-100">
-          {project?.project.name ?? "新项目"}
+        <p
+          className="truncate text-sm font-semibold text-cream-100"
+          title={projectName}
+        >
+          {projectName}
         </p>
-        <p className="mt-0.5 truncate text-[11px] text-graphite-300">
-          {selectedVersion
-            ? `当前版本：版本 ${selectedVersion.number} · ${selectedVersion.title}`
-            : "尚未选择版本"}
+        <p
+          className="mt-0.5 truncate text-[11px] text-graphite-300"
+          title={versionLabel}
+        >
+          {versionLabel}
         </p>
       </header>
 

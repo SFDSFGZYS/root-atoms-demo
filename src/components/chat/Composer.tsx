@@ -61,7 +61,10 @@ export function Composer({
         className="w-full resize-none bg-transparent px-2 py-1 text-sm leading-6 text-cream-100 placeholder:text-graphite-600 focus:outline-none disabled:cursor-not-allowed"
       />
       <div className="flex min-w-0 items-center justify-between gap-2 px-1">
-        <span className="min-w-0 flex-1 truncate text-[11px] text-graphite-300">
+        <span
+          className="min-w-0 flex-1 truncate text-[11px] text-graphite-300"
+          title="Enter 提交 · Shift+Enter 换行"
+        >
           Enter 提交 · Shift+Enter 换行
         </span>
         <div className="flex shrink-0 items-center gap-2">
@@ -69,22 +72,22 @@ export function Composer({
             <Button
               variant="secondary"
               aria-label="停止生成"
-              className="px-2 py-1 text-xs"
+              title="停止生成"
+              className="h-8 w-8 px-0 py-0"
               onClick={onStop}
             >
-              <Square size={12} />
-              停止生成
+              <Square size={13} />
             </Button>
           ) : null}
           <Button
             variant="primary"
             aria-label="提交需求"
-            className="px-2 py-1 text-xs"
+            title="提交需求"
+            className="h-8 w-8 px-0 py-0"
             disabled={!canSubmit}
             onClick={onSubmit}
           >
-            <Send size={12} />
-            提交需求
+            <Send size={13} />
           </Button>
         </div>
       </div>

@@ -98,6 +98,25 @@ describe("VersionCard", () => {
     expect(onSelect).toHaveBeenCalledWith(version.id);
     expect(onContinue).toHaveBeenCalledWith(version.id);
   });
+
+  it("被截断的版本标题和摘要带完整 title", () => {
+    render(
+      <VersionCard
+        version={version}
+        onSelect={() => undefined}
+        onContinue={() => undefined}
+      />
+    );
+
+    expect(screen.getByText(version.title)).toHaveAttribute(
+      "title",
+      version.title
+    );
+    expect(screen.getByText(version.summary)).toHaveAttribute(
+      "title",
+      version.summary
+    );
+  });
 });
 
 describe("AgentMessage", () => {
@@ -134,17 +153,16 @@ describe("Composer", () => {
     expect(screen.getByRole("button", { name: "提交需求" })).toBeDisabled();
   });
 
-  it("按钮文字保持单行且不被压缩", () => {
+  it("按钮只显示图标并通过 title 提供悬停文案", () => {
     render(<TestComposer isRunning />);
 
-    expect(screen.getByRole("button", { name: "停止生成" })).toHaveClass(
-      "whitespace-nowrap",
-      "shrink-0"
-    );
-    expect(screen.getByRole("button", { name: "提交需求" })).toHaveClass(
-      "whitespace-nowrap",
-      "shrink-0"
-    );
+    const stopButton = screen.getByRole("button", { name: "停止生成" });
+    const submitButton = screen.getByRole("button", { name: "提交需求" });
+
+    expect(stopButton).toHaveAttribute("title", "停止生成");
+    expect(stopButton).toHaveTextContent("");
+    expect(submitButton).toHaveAttribute("title", "提交需求");
+    expect(submitButton).toHaveTextContent("");
   });
 
   it("Enter 提交且 Shift+Enter 不提交", () => {

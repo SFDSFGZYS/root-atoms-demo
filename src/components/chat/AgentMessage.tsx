@@ -14,7 +14,10 @@ export function AgentMessage({
 }) {
   return (
     <div className="flex gap-2">
-      <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-graphite-800 text-[10px] font-semibold text-ember-500">
+      <div
+        className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-graphite-800 text-[10px] font-semibold text-ember-500"
+        title={agentLabel(agent)}
+      >
         {agentLabel(agent).slice(0, 2)}
       </div>
       <div className="min-w-0 flex-1">

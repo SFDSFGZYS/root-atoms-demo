@@ -48,7 +48,10 @@ export function ActivityCard({
         ) : (
           <ChevronRight size={14} className="text-graphite-300" />
         )}
-        <span className="min-w-0 flex-1 truncate text-xs font-medium text-cream-100">
+        <span
+          className="min-w-0 flex-1 truncate text-xs font-medium text-cream-100"
+          title={title}
+        >
           {title}
         </span>
         <span className="text-[11px] text-graphite-300">

@@ -19,10 +19,16 @@ export function VersionCard({
   return (
     <article className="rounded-md border border-mint-400/30 bg-mint-400/5 p-3">
       <p className="text-xs font-semibold text-mint-400">版本 {version.number}</p>
-      <h3 className="mt-0.5 truncate text-sm font-medium text-cream-100">
+      <h3
+        className="mt-0.5 truncate text-sm font-medium text-cream-100"
+        title={version.title}
+      >
         {version.title}
       </h3>
-      <p className="mt-1 line-clamp-2 text-xs leading-5 text-graphite-300">
+      <p
+        className="mt-1 line-clamp-2 text-xs leading-5 text-graphite-300"
+        title={version.summary}
+      >
         {version.summary}
       </p>
       <p className="mt-2 text-[11px] text-graphite-300">
