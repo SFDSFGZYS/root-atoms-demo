@@ -69,12 +69,12 @@ export function PreviewPane({
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-md border border-graphite-700 bg-graphite-900 text-ember-500">
             <Box size={22} />
           </div>
-          <h2 className="mt-4 text-sm font-semibold text-graphite-800">
+          <h2 className="mt-4 text-sm font-semibold text-[#232629]">
             {running
               ? messages.preview.generating
               : messages.preview.noVersion}
           </h2>
-          <p className="mt-2 text-xs leading-5 text-graphite-600">
+          <p className="mt-2 text-xs leading-5 text-[#4a4f54]">
             {running && stage
               ? messages.preview.currentStage(stage)
               : messages.preview.emptyDescription}
@@ -87,7 +87,7 @@ export function PreviewPane({
   return (
     <div className="flex h-full min-h-0 flex-col bg-canvas">
       {runtimeError ? (
-        <div className="flex items-start gap-2 border-b border-danger/30 bg-danger/10 px-4 py-2 text-xs text-red-900">
+        <div className="flex items-start gap-2 border-b border-danger/30 bg-danger/10 px-4 py-2 text-xs text-danger">
           <TriangleAlert size={14} className="mt-0.5 shrink-0" />
           <p className="min-w-0 break-words">
             {messages.preview.runtimeError(runtimeError)}

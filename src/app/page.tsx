@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { LocaleToggle } from "@/components/preferences/LocaleToggle";
+import { ThemeToggle } from "@/components/preferences/ThemeToggle";
 import { usePreferences } from "@/components/providers/PreferencesProvider";
 import { ProjectSidebar } from "@/components/projects/ProjectSidebar";
 import { ChatPanel } from "@/components/chat/ChatPanel";
@@ -333,6 +334,7 @@ export default function Home() {
             <Copy size={14} />
           </IconButton>
           <LocaleToggle />
+          <ThemeToggle />
         </div>
       </div>
       <div className="min-h-0 flex-1">

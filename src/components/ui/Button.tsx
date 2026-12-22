@@ -10,7 +10,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   secondary:
     "border-graphite-700 bg-graphite-900 text-cream-100 hover:border-graphite-600 hover:bg-graphite-800",
   danger:
-    "border-danger/40 bg-danger/10 text-red-200 hover:bg-danger/20",
+    "border-danger/40 bg-danger/10 text-danger hover:bg-danger/20",
   ghost:
     "border-transparent bg-transparent text-graphite-300 hover:bg-graphite-800 hover:text-cream-100",
 };

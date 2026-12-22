@@ -1,24 +1,57 @@
 @import "tailwindcss";
 
-@theme {
-  --color-graphite-950: #121314;
-  --color-graphite-900: #191b1d;
-  --color-graphite-800: #232629;
-  --color-graphite-700: #33373b;
-  --color-graphite-600: #4a4f54;
-  --color-graphite-300: #9aa0a4;
-  --color-cream-100: #f2ede4;
-  --color-ember-400: #f08a4f;
-  --color-ember-500: #e8793a;
-  --color-ember-600: #c95f2a;
-  --color-mint-300: #a7ecd2;
-  --color-mint-400: #6fd6b0;
-  --color-danger: #f87171;
-  --color-canvas: #f5f1e8;
+@theme inline {
+  --color-graphite-950: var(--mica-graphite-950);
+  --color-graphite-900: var(--mica-graphite-900);
+  --color-graphite-800: var(--mica-graphite-800);
+  --color-graphite-700: var(--mica-graphite-700);
+  --color-graphite-600: var(--mica-graphite-600);
+  --color-graphite-300: var(--mica-graphite-300);
+  --color-cream-100: var(--mica-cream-100);
+  --color-ember-400: var(--mica-ember-400);
+  --color-ember-500: var(--mica-ember-500);
+  --color-ember-600: var(--mica-ember-600);
+  --color-mint-300: var(--mica-mint-300);
+  --color-mint-400: var(--mica-mint-400);
+  --color-danger: var(--mica-danger);
+  --color-canvas: var(--mica-canvas);
 }
 
-:root {
+:root,
+:root[data-theme="dark"] {
   color-scheme: dark;
+  --mica-graphite-950: #121314;
+  --mica-graphite-900: #191b1d;
+  --mica-graphite-800: #232629;
+  --mica-graphite-700: #33373b;
+  --mica-graphite-600: #4a4f54;
+  --mica-graphite-300: #9aa0a4;
+  --mica-cream-100: #f2ede4;
+  --mica-ember-400: #f08a4f;
+  --mica-ember-500: #e8793a;
+  --mica-ember-600: #c95f2a;
+  --mica-mint-300: #a7ecd2;
+  --mica-mint-400: #6fd6b0;
+  --mica-danger: #f87171;
+  --mica-canvas: #f5f1e8;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --mica-graphite-950: #f6f2e9;
+  --mica-graphite-900: #fffdf8;
+  --mica-graphite-800: #ece6dc;
+  --mica-graphite-700: #d6cec1;
+  --mica-graphite-600: #a79d8f;
+  --mica-graphite-300: #665f56;
+  --mica-cream-100: #211f1b;
+  --mica-ember-400: #b44619;
+  --mica-ember-500: #c95823;
+  --mica-ember-600: #994116;
+  --mica-mint-300: #0f5f48;
+  --mica-mint-400: #167f60;
+  --mica-danger: #b42318;
+  --mica-canvas: #ebe6dc;
 }
 
 html,
@@ -29,8 +62,8 @@ body {
 body {
   min-width: 1280px;
   overflow-x: auto;
-  background: var(--color-graphite-950);
-  color: var(--color-cream-100);
+  background: var(--mica-graphite-950);
+  color: var(--mica-cream-100);
   font-family:
     ui-sans-serif,
     system-ui,
@@ -58,7 +91,7 @@ body {
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-graphite-600) transparent;
+  scrollbar-color: var(--mica-graphite-600) transparent;
 }
 
 button,
