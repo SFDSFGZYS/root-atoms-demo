@@ -30,6 +30,7 @@
 | 任务 7：Agent 阶段与提示词 | 四阶段 schema、提示词、模拟 chat 测试 | 通过 | 11 个测试；覆盖 Lead、Architect、Engineer、Reviewer |
 | 任务 8：生成物校验与预览组装 | 校验器、预览组装、沙箱常量测试 | 通过 | 18 个测试；覆盖外部资源、语法错误、大小限制和 CSP |
 | 任务 9：运行管线与流式 API | 管线、NDJSON、运行和回退 Route Handler 测试 | 通过 | 13 个测试；覆盖修复、失败不保存版本和流式输出 |
+| 任务 10：桌面工作台 UI | NDJSON、组件、布局、真实浏览器截图 | 通过 | [空状态](screenshots/task-10-workbench-empty-1280x800.png)、[预览](screenshots/task-10-workbench-preview-1280x800.png)、[源码](screenshots/task-10-workbench-source-1280x800.png)、[1440×900](screenshots/task-10-workbench-1440x900.png) |
 
 ## 任务 1：脚手架与工程基线
 
@@ -201,6 +202,34 @@
 - `pnpm typecheck`：通过
 - `pnpm build`：通过，新增运行和回退动态路由
 - 说明：真实模型流式生成和版本落库将在任务 11 的端到端验证中执行
+## 任务 10：桌面工作台 UI
+
+- NDJSON 解析测试：通过
+  - 跨 chunk 按行解析
+  - 忽略未知事件类型
+  - 非法 JSON 抛出错误
+- 组件测试：通过
+  - 活动卡展开后显示真实事件
+  - 没有事件时显示“暂无活动记录”，不显示虚构步骤
+  - 失败时显示错误摘要
+  - 版本卡预览和继续按钮调用对应回调
+  - 运行中禁用提交并显示停止按钮
+  - Enter 提交，Shift+Enter 换行
+- 完整测试：19 个测试文件、134 个测试通过
+- `pnpm lint`：通过
+- `pnpm typecheck`：通过
+- `pnpm build`：通过
+- 真实浏览器验证：
+  - 1280×800 无横向溢出，`scrollWidth` 等于 `innerWidth`
+  - 1440×900 无横向溢出，`scrollWidth` 等于 `innerWidth`
+  - 预览 iframe 正常渲染生成应用，文本可见
+  - 源码视图显示文件列表、行号和代码
+  - 控制台错误数量为 0
+- 截图：
+  - [空工作台 1280×800](screenshots/task-10-workbench-empty-1280x800.png)
+  - [预览 1280×800](screenshots/task-10-workbench-preview-1280x800.png)
+  - [源码 1280×800](screenshots/task-10-workbench-source-1280x800.png)
+  - [工作台 1440×900](screenshots/task-10-workbench-1440x900.png)
 ## 后续约定
 
 从任务 5 开始，每个任务结束后补充：
@@ -209,6 +238,7 @@
 - 数据库或接口验证结果
 - 有界面时提供 `1280x800` 截图；布局任务额外提供 `1440x900` 截图
 - 截图路径和文件名写入本文件
+
 
 
 
