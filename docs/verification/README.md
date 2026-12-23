@@ -39,6 +39,7 @@
 | 工作台偏好 1/4：中英文切换 | 字典/Provider 测试、完整质量门禁、生产构建真实浏览器 | 通过 | 28 个测试文件、179 个测试；刷新保持语言；[英文界面](screenshots/i18n-en-1280x800.png) |
 | 工作台偏好 2/4：深浅主题切换 | 主题 CSS/Provider/预览错误测试、完整质量门禁、生产构建真实浏览器 | 通过 | 31 个测试文件、182 个测试；深色/浅色刷新保持；[深色界面](screenshots/theme-dark-1280x800.png)、[浅色界面](screenshots/theme-light-1280x800.png) |
 | 工作台偏好 3/4：项目栏收缩与展开 | 侧栏组件测试、完整质量门禁、生产构建真实浏览器 | 通过 | 32 个测试文件、185 个测试；`248px`/`64px` 切换与刷新保持；[收缩态界面](screenshots/sidebar-collapsed-1280x800.png) |
+| 工作台偏好 4/4：端到端持久化与完整验收 | 组合偏好 E2E、完整质量门禁、生产构建浏览器巡检、三组视觉截图 | 通过 | 3 个 Playwright 用例通过；32 个测试文件、185 个测试；[中文深色展开](screenshots/preferences-zh-dark-expanded-1280x800.png)、[英文浅色展开](screenshots/preferences-en-light-expanded-1280x800.png)、[英文浅色收缩](screenshots/preferences-en-light-collapsed-1280x800.png) |
 
 ## 任务 1：脚手架与工程基线
 
@@ -463,6 +464,36 @@
   - `htmlScrollWidth`、`htmlClientWidth`、`bodyScrollWidth` 均为 `1280`，无横向溢出；
   - 控制台错误 0、页面异常 0、失败请求 0；
   - [收缩态界面 1280×800](screenshots/sidebar-collapsed-1280x800.png)。
+
+## 2026-12-22 工作台偏好设置（4/4）：端到端持久化与完整验收
+
+- 实现：
+  - 新增 `tests/e2e/preferences.spec.ts`，在同一浏览器上下文中依次切换语言、主题和侧栏状态，并验证刷新后全部保持；
+  - README、PRD 和 ARCHITECTURE 同步记录三项界面偏好、Cookie 属性与不自动翻译范围。
+- 自动化验证：
+  - `pnpm test:e2e -- tests/e2e/preferences.spec.ts`：1 个测试通过；
+  - `pnpm lint`：通过；
+  - `pnpm typecheck`：通过；
+  - `pnpm test`：32 个测试文件、185 个测试通过；
+  - `pnpm build`：通过，Next.js 16.5.3 生产构建成功；
+  - `pnpm test:e2e`：3 个端到端测试通过（约 2.5 分钟），覆盖偏好持久化、主流程和访客隔离。
+- 生产构建浏览器巡检（`1280x800`）：
+  - 默认首屏为 `lang="zh-CN"`、`data-theme="dark"`、`data-sidebar-collapsed="false"`；
+  - 切换英文、浅色与收缩后，服务端首屏输出 `<html lang="en-US" data-theme="light" data-sidebar-collapsed="true">`，刷新后保持一致；
+  - `mica_locale=en-US`、`mica_theme=light`、`mica_sidebar_collapsed=1` 三个偏好 Cookie 的 `Path=/`、`SameSite=Lax`、有效期约一年，不使用 `HttpOnly`；HTTPS 下的 `Secure` 分支由 Provider 实现并已审查；
+  - 所有图标按钮的 `title` 与当前语言的 `aria-label` 一致，悬停文案正确；
+  - `htmlScrollWidth`、`bodyScrollWidth` 与视口宽度均为 `1280`，无横向溢出；
+  - 控制台错误 0、页面异常 0、失败请求 0；
+  - 主流程 E2E 再次验证生成应用 iframe 为 `sandbox="allow-scripts allow-forms"`、不能读取宿主 Cookie、外部资源拦截未受影响。
+- 视觉验收：
+  - 三张组合截图均为 `1280x800`，中英文界面无重叠或控件截断，英文侧栏副标题保留省略号与完整 `title`；
+  - 深色与浅色主题的正文、次要文本、主操作按钮和禁用态对比清晰。
+- 数据清理：
+  - 已删除本次验证创建的 6 个临时访客及其级联项目、版本、运行、事件和额度记录；未修改此前已有数据。
+- 截图：
+  - [中文 + 深色 + 展开](screenshots/preferences-zh-dark-expanded-1280x800.png)
+  - [英文 + 浅色 + 展开](screenshots/preferences-en-light-expanded-1280x800.png)
+  - [英文 + 浅色 + 收缩](screenshots/preferences-en-light-collapsed-1280x800.png)
 
 ## 后续约定
 

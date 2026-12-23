@@ -16,6 +16,8 @@ Mica 是一个通用 AI 应用构建 Agent 工作台。用户在项目对话中�
 - 失败运行保留错误信息，不覆盖最后一个可用版本。
 - 初始示例只保留可离线运行的记账系统和小游戏，避免暗示支持实时天气或路线数据。
 - 工作台支持中英文界面切换并持久化语言偏好；历史内容和生成应用正文不自动翻译。
+- 工作台支持深色与浅色主题切换并持久化主题偏好，刷新后无明暗闪烁。
+- 左侧项目栏可在 `248px` 展开态和 `64px` 图标轨道之间收缩/展开并持久化。
 - 桌面端三栏工作台，目标分辨率 `1280x800` 及以上。
 
 ## 技术栈
@@ -128,6 +130,7 @@ Next.js App Router
 
 - DeepSeek 和 Supabase 密钥只存在于服务端环境变量。
 - 访客 Cookie 使用 `HttpOnly`、`SameSite=Lax`，生产环境加 `Secure`；服务端只保存 HMAC hash。
+- 界面偏好 Cookie `mica_locale`、`mica_theme`、`mica_sidebar_collapsed` 只保存语言、主题和侧栏状态，不使用 `HttpOnly`，不包含密钥。
 - 所有项目、版本、运行和事件查询按当前访客隔离。
 - 生成应用只能使用自包含的 HTML、CSS 和 JavaScript。
 - 生成应用在无 `allow-same-origin` 的沙箱 iframe 中运行，并注入 CSP。
@@ -156,7 +159,8 @@ pnpm llm:smoke
 - 刷新后项目、版本和当前版本仍然存在；
 - 访客 B 看不到访客 A 的项目；
 - 生成脚本无法读取宿主 Cookie；
-- 预览 iframe 使用 `allow-scripts allow-forms`，不包含 `allow-same-origin`。
+- 预览 iframe 使用 `allow-scripts allow-forms`，不包含 `allow-same-origin`；
+- 语言、主题和侧栏状态刷新后保持。
 
 ### EdgeOne Makers 线上验证
 
@@ -186,6 +190,10 @@ EdgeOne Makers Free 已部署并通过真实模型验证：
 - [x] 任务 9：运行管线与流式 API
 - [x] 任务 10：桌面工作台 UI
 - [x] 任务 11：端到端验证与交付文档
+- [x] 工作台偏好 1/4：中英文切换
+- [x] 工作台偏好 2/4：深浅主题切换
+- [x] 工作台偏好 3/4：项目栏收缩与展开
+- [x] 工作台偏好 4/4：端到端持久化与完整验收
 
 ## 已知限制与下一步
 

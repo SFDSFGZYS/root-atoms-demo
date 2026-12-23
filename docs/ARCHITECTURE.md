@@ -137,8 +137,11 @@ server/preview -> lib/contracts
 
 界面偏好约定：
 
-- 工作台界面文案统一来自 `src/lib/i18n`；用户内容、历史消息和生成应用正文不自动翻译。
-- `PreferencesProvider` 管理 `zh-CN`/`en-US`、`dark`/`light` 和 `sidebarCollapsed`，并通过非敏感 Cookie 持久化；根布局读取 Cookie 输出初始 `<html lang>`、`data-theme` 和 `data-sidebar-collapsed`。
+- 工作台界面文案统一来自 `src/lib/i18n`；用户输入、项目名、Agent 消息正文、版本标题与摘要、已持久化运行事件和生成应用内部文本不自动翻译。
+- `PreferencesProvider` 管理 `zh-CN`/`en-US`、`dark`/`light` 和 `sidebarCollapsed`；`src/lib/preferences.ts` 定义 Cookie 名称、合法值与白名单解析。
+- 三项界面偏好分别保存在 `mica_locale`、`mica_theme`、`mica_sidebar_collapsed`。Cookie 属性为 `Path=/; Max-Age=31536000; SameSite=Lax`，HTTPS 环境追加 `Secure`，不使用 `HttpOnly`；只保存界面状态，不包含密钥。
+- 根布局读取 Cookie 输出初始 `<html lang>`、`data-theme` 和 `data-sidebar-collapsed>`；主题通过 `globals.css` 的 `@theme inline` 映射运行时 CSS 变量，生成应用 iframe 保持独立的文档样式。
+- 左侧项目栏默认展开 `248px`，收缩后为 `64px`；仅适配桌面端。
 
 禁止：
 

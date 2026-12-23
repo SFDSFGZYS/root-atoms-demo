@@ -1551,7 +1551,7 @@ git commit -m "feat(sidebar): 支持项目栏收缩与展开"
 - 复用 `src/components/preferences/LocaleToggle.tsx`、`ThemeToggle.tsx`、`ProjectSidebar.tsx` 和 Cookie 解析函数。
 - 无新增业务接口。
 
-- [ ] **步骤 1：写端到端测试**
+- [x] **步骤 1：写端到端测试**
 
 `tests/e2e/preferences.spec.ts`：
 
@@ -1596,7 +1596,7 @@ test.describe("工作台偏好设置", () => {
 });
 ```
 
-- [ ] **步骤 2：运行新端到端测试**
+- [x] **步骤 2：运行新端到端测试**
 
 ```powershell
 pnpm test:e2e -- tests/e2e/preferences.spec.ts
@@ -1604,7 +1604,7 @@ pnpm test:e2e -- tests/e2e/preferences.spec.ts
 
 预期：通过；若失败，先修复 Cookie、服务端首屏属性或布局类，不进入最终门禁。
 
-- [ ] **步骤 3：运行完整质量门禁**
+- [x] **步骤 3：运行完整质量门禁**
 
 ```powershell
 pnpm lint
@@ -1620,7 +1620,7 @@ pnpm test:e2e
 - Vitest 全量测试通过；
 - Playwright 原有主流程测试与新增偏好测试全部通过。
 
-- [ ] **步骤 4：人工视觉验收**
+- [x] **步骤 4：人工视觉验收**
 
 在 `1280x800` 保存并检查以下组合截图：
 
@@ -1639,11 +1639,11 @@ pnpm test:e2e
 - 生成应用 iframe 的沙箱属性和内部样式未受影响；
 - 控制台错误 0、页面异常 0、失败请求 0。
 
-- [ ] **步骤 5：更新文档与验证记录**
+- [x] **步骤 5：更新文档与验证记录**
 
 在 `README.md` 增加三项功能说明；在 `docs/PRD.md` 和 `docs/ARCHITECTURE.md` 记录界面偏好、Cookie 属性与不翻译内容范围；在 `docs/verification/README.md` 增加任务记录、测试结果和三张最终截图。
 
-- [ ] **步骤 6：提交**
+- [x] **步骤 6：提交**
 
 ```powershell
 git add README.md docs tests src
@@ -1656,11 +1656,11 @@ git commit -m "docs(verification): 完成工作台偏好设置验收"
 
 ## 最终交付清单
 
-- [ ] 工作台全部界面文案在中英文之间切换，`<html lang>` 与 Cookie 同步。
-- [ ] 默认中文、英文界面均无残留硬编码中文界面标签。
-- [ ] 深色与浅色主题通过运行时 CSS 变量切换，刷新后无闪烁。
-- [ ] 侧栏展开 `248px`、收缩 `64px`，项目选择和新建项目在收缩态可用。
-- [ ] 三个偏好 Cookie 在 HTTPS 下包含 `Secure`，且不包含密钥。
-- [ ] 生成应用沙箱、静态校验和 Agent 流程不受三项偏好影响。
-- [ ] lint、typecheck、Vitest、生产构建和 Playwright 全部通过。
-- [ ] 三张最终组合截图和验证记录已提交。
+- [x] 工作台全部界面文案在中英文之间切换，`<html lang>` 与 Cookie 同步。
+- [x] 默认中文、英文界面均无残留硬编码中文界面标签。
+- [x] 深色与浅色主题通过运行时 CSS 变量切换，刷新后无闪烁。
+- [x] 侧栏展开 `248px`、收缩 `64px`，项目选择和新建项目在收缩态可用。
+- [x] 三个偏好 Cookie 在 HTTPS 下包含 `Secure`，且不包含密钥。
+- [x] 生成应用沙箱、静态校验和 Agent 流程不受三项偏好影响。
+- [x] lint、typecheck、Vitest、生产构建和 Playwright 全部通过。
+- [x] 三张最终组合截图和验证记录已提交。
