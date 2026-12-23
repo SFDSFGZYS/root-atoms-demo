@@ -23,6 +23,8 @@ test.describe("Mica 主流程", () => {
     await expect(page.getByText("版本 1", { exact: true })).toBeVisible({
       timeout: 180_000,
     });
+    await expect(page.getByText("你", { exact: true })).toHaveCount(1);
+    await expect(page.getByText("本次运行")).toHaveCount(0);
     await expect(page.getByTitle("生成应用预览")).toBeVisible();
 
     const iframe = page.locator('iframe[title="生成应用预览"]');
@@ -57,6 +59,8 @@ test.describe("Mica 主流程", () => {
     await expect(page.getByText("版本 2", { exact: true })).toBeVisible({
       timeout: 180_000,
     });
+    await expect(page.getByText("你", { exact: true })).toHaveCount(2);
+    await expect(page.getByText("本次运行")).toHaveCount(0);
 
     const versionSelect = page.getByLabel("选择版本");
     await versionSelect.selectOption({ index: 2 });

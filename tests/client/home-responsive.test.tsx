@@ -59,6 +59,25 @@ function jsonResponse(data: unknown): Promise<Response> {
   return Promise.resolve(Response.json(data));
 }
 
+function ndjsonResponse(events: unknown[]): Response {
+  const encoder = new TextEncoder();
+
+  return new Response(
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const event of events) {
+          controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+        }
+        controller.close();
+      },
+    }),
+    {
+      status: 200,
+      headers: { "content-type": "application/x-ndjson" },
+    }
+  );
+}
+
 describe("工作台即时反馈", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -151,6 +170,115 @@ describe("工作台即时反馈", () => {
     expect(screen.getByText("运行中")).toBeVisible();
     expect(screen.getByRole("button", { name: "停止生成" })).toBeVisible();
     expect(screen.getByRole("button", { name: "提交需求" })).toBeDisabled();
+  });
+
+  it("运行结束后持久化记录替换实时消息，不重复显示同一条输入", async () => {
+    const prompt = "做一个可以新增、筛选和统计的记账系统。";
+    const completedAt = "2026-12-22T00:01:00.000Z";
+    const persistedDetail: ProjectDetail = {
+      ...projectADetail,
+      runs: [
+        {
+          id: runAId,
+          projectId: projectAId,
+          userMessage: prompt,
+          baseVersionId: null,
+          status: "completed",
+          currentStage: null,
+          errorCode: null,
+          errorMessage: null,
+          versionId: null,
+          createdAt: completedAt,
+          updatedAt: completedAt,
+          completedAt,
+          events: [
+            {
+              id: 1,
+              runId: runAId,
+              sequence: 0,
+              agent: "lead",
+              type: "message",
+              title: "任务简报已生成",
+              detail: { content: "Lead 的完整回复" },
+              createdAt: completedAt,
+            },
+          ],
+        },
+      ],
+    };
+    let runSubmitted = false;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+
+        if (url === "/api/projects" && (!init?.method || init.method === "GET")) {
+          return jsonResponse({ projects: [projectASummary] });
+        }
+
+        if (url === `/api/projects/${projectAId}/runs` && init?.method === "POST") {
+          runSubmitted = true;
+          return Promise.resolve(
+            ndjsonResponse([
+              {
+                type: "run",
+                runId: runAId,
+                status: "running",
+                stage: "lead",
+              },
+              {
+                type: "stage",
+                agent: "lead",
+                status: "started",
+                title: "分析需求",
+              },
+              {
+                type: "message",
+                agent: "lead",
+                content: "Lead 的完整回复",
+              },
+              {
+                type: "run",
+                runId: runAId,
+                status: "completed",
+                stage: null,
+              },
+            ])
+          );
+        }
+
+        if (url === `/api/projects/${projectAId}`) {
+          return jsonResponse(
+            runSubmitted ? persistedDetail : { ...projectADetail, runs: [] }
+          );
+        }
+
+        return Promise.reject(new Error(`未预期请求：${url}`));
+      })
+    );
+
+    const { default: Home } = await import("@/app/page");
+    render(<Home />);
+
+    const projectButton = (await screen.findByText("项目 A")).closest(
+      "button"
+    );
+    expect(projectButton).not.toBeNull();
+    fireEvent.click(projectButton!);
+    await screen.findByText("还没有运行记录");
+
+    fireEvent.change(screen.getByLabelText("需求描述"), {
+      target: { value: prompt },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "提交需求" }));
+
+    await screen.findByText("运行记录", {}, { timeout: 3_000 });
+    await waitFor(() => {
+      expect(screen.getAllByText(prompt)).toHaveLength(1);
+      expect(screen.getAllByText("Lead 的完整回复")).toHaveLength(1);
+      expect(screen.queryByText("本次运行")).not.toBeInTheDocument();
+    });
   });
 
   it("初始示例只展示可离线运行的记账和小游戏", async () => {

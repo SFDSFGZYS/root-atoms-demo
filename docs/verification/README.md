@@ -41,6 +41,7 @@
 | 工作台偏好 3/4：项目栏收缩与展开 | 侧栏组件测试、完整质量门禁、生产构建真实浏览器 | 通过 | 32 个测试文件、185 个测试；`248px`/`64px` 切换与刷新保持；[收缩态界面](screenshots/sidebar-collapsed-1280x800.png) |
 | 工作台偏好 4/4：端到端持久化与完整验收 | 组合偏好 E2E、完整质量门禁、生产构建浏览器巡检、三组视觉截图 | 通过 | 3 个 Playwright 用例通过；32 个测试文件、185 个测试；[中文深色展开](screenshots/preferences-zh-dark-expanded-1280x800.png)、[英文浅色展开](screenshots/preferences-en-light-expanded-1280x800.png)、[英文浅色收缩](screenshots/preferences-en-light-collapsed-1280x800.png) |
 | 体验修复：可点击控件手型指针 | 计算样式 E2E、生产构建浏览器巡检、完整质量门禁 | 通过 | 12 个启用控件为 `pointer`；3 个禁用控件为 `not-allowed`；4 个全量 E2E 通过；[界面截图](screenshots/cursor-pointer-1280x800.png) |
+| 体验修复：运行完成后的对话去重 | 页面回归测试、真实模型 E2E、生产构建浏览器验证 | 通过 | 首次运行用户消息 1 条、第二次 2 条；“本次运行”残留 0；32 个测试文件、186 个测试；[去重后界面](screenshots/conversation-dedup-1280x800.png) |
 
 ## 任务 1：脚手架与工程基线
 
@@ -521,6 +522,29 @@
   - [界面截图 1280×800](screenshots/cursor-pointer-1280x800.png)。
 - 数据清理：
   - 已删除本次验证创建的 11 个临时访客，级联清理 1 个项目、3 个版本、2 次运行、40 条运行事件和 1 条额度记录；未修改此前已有数据。
+
+## 2026-12-23 体验修复：运行完成后的对话去重
+
+- 问题原因：
+  - 运行流结束后，`onSettled` 已将同一次运行刷新进 `project.detail.runs`；
+  - `useRunStream` 中上一次实时流的 `currentPrompt`、`events` 和 `streaming` 仍被 `ChatPanel` 渲染，导致同一用户消息、Agent 消息、活动卡和版本卡与持久化记录重复展示。
+- 实现：
+  - `src/app/page.tsx` 从实时事件中提取当前 `runId`；当项目详情的 `runs` 已包含同一 `runId` 时，只展示持久化记录并隐藏实时覆盖层；
+  - 在持久化详情返回前继续显示实时状态，避免切换闪烁；按 `runId` 而不是提示词文本判断，重复提交相同提示词时仍能正常显示新的运行。
+- 自动化验证：
+  - 先新增失败回归测试，修复前用户消息、Agent 消息数量均为 2，修复后 `tests/client/home-responsive.test.tsx` 4 个测试通过；
+  - `tests/e2e/mica.spec.ts` 增加断言：第一次运行后“你”为 1 条，第二次后为 2 条，运行完成后“本次运行”为 0 条；
+  - `pnpm lint`：通过；
+  - `pnpm typecheck`：通过；
+  - `pnpm test`：32 个测试文件、186 个测试通过；
+  - `pnpm build`：通过；
+  - 生产构建全量 E2E：4 个测试通过（约 4.4 分钟），包含真实模型两次生成、继续修改、回退和刷新恢复。
+- 生产构建浏览器验证（`1280x800`）：
+  - 使用固定测试接口数据模拟实时流结束并刷新持久化记录；
+  - 页面用户消息 `1` 条、Agent 消息 `1` 条、“本次运行”临时卡 `0` 条；
+  - [去重后界面 1280×800](screenshots/conversation-dedup-1280x800.png)。
+- 数据清理：
+  - 已删除本次 E2E 创建的 5 个临时访客，级联清理 1 个项目、3 个版本、2 次运行、40 条运行事件和 1 条额度记录；未修改此前已有数据。
 
 ## 后续约定
 

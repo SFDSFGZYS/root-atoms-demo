@@ -53,7 +53,16 @@ export default function Home() {
     null;
   const selectedProjectName =
     project.detail?.project.name ?? selectedProject?.name ?? null;
-  const livePrompt = run.currentPrompt ?? pendingPrompt;
+  const liveRunEvent = run.events.find((event) => event.type === "run");
+  const liveRunId = liveRunEvent?.type === "run" ? liveRunEvent.runId : null;
+  const liveRunPersisted =
+    liveRunId !== null &&
+    project.detail?.runs.some((item) => item.id === liveRunId) === true;
+  const livePrompt = liveRunPersisted
+    ? null
+    : run.currentPrompt ?? pendingPrompt;
+  const liveEvents = liveRunPersisted ? [] : run.events;
+  const liveStreaming = liveRunPersisted ? {} : run.streaming;
   const isBusy = run.isRunning || pendingPrompt !== null;
 
   const liveStage = useMemo(() => {
@@ -256,8 +265,8 @@ export default function Home() {
       projectName={selectedProjectName}
       selectedVersionId={project.selectedVersionId}
       livePrompt={livePrompt}
-      liveEvents={run.events}
-      streaming={run.streaming}
+      liveEvents={liveEvents}
+      streaming={liveStreaming}
       isRunning={isBusy}
       error={run.error ?? project.error}
       focusSignal={composerFocus}
