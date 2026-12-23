@@ -42,6 +42,7 @@
 | 工作台偏好 4/4：端到端持久化与完整验收 | 组合偏好 E2E、完整质量门禁、生产构建浏览器巡检、三组视觉截图 | 通过 | 3 个 Playwright 用例通过；32 个测试文件、185 个测试；[中文深色展开](screenshots/preferences-zh-dark-expanded-1280x800.png)、[英文浅色展开](screenshots/preferences-en-light-expanded-1280x800.png)、[英文浅色收缩](screenshots/preferences-en-light-collapsed-1280x800.png) |
 | 体验修复：可点击控件手型指针 | 计算样式 E2E、生产构建浏览器巡检、完整质量门禁 | 通过 | 12 个启用控件为 `pointer`；3 个禁用控件为 `not-allowed`；4 个全量 E2E 通过；[界面截图](screenshots/cursor-pointer-1280x800.png) |
 | 体验修复：运行完成后的对话去重 | 页面回归测试、真实模型 E2E、生产构建浏览器验证 | 通过 | 首次运行用户消息 1 条、第二次 2 条；“本次运行”残留 0；32 个测试文件、186 个测试；[去重后界面](screenshots/conversation-dedup-1280x800.png) |
+| 体验修复：切换修复版本后清除旧预览错误 | PreviewPane 跨版本/刷新回归测试、生产构建真实 iframe 验证、全量门禁 | 通过 | 旧错误在切版本和刷新后清除；32 个测试文件、188 个测试；4 个 E2E 通过；[修复后界面](screenshots/preview-error-cleared-1280x800.png) |
 
 ## 任务 1：脚手架与工程基线
 
@@ -543,6 +544,30 @@
   - 使用固定测试接口数据模拟实时流结束并刷新持久化记录；
   - 页面用户消息 `1` 条、Agent 消息 `1` 条、“本次运行”临时卡 `0` 条；
   - [去重后界面 1280×800](screenshots/conversation-dedup-1280x800.png)。
+- 数据清理：
+  - 已删除本次 E2E 创建的 5 个临时访客，级联清理 1 个项目、3 个版本、2 次运行、40 条运行事件和 1 条额度记录；未修改此前已有数据。
+
+## 2026-12-23 体验修复：切换修复版本后清除旧预览错误
+
+- 问题原因：
+  - `PreviewPane` 的 `runtimeError` 只在收到运行时错误时写入，没有在 `files` 或 `refreshKey` 变化时清空；
+  - 生成修复版本后，旧错误仍由组件本地状态渲染；如果之后切回此前出错的同一版本，旧错误还可能重新出现；
+  - 检查数据库中现有版本 3 的生成文件，已加入空节点保护，原错误条属于切换版本后的旧界面状态。
+- 实现：
+  - `src/components/preview/PreviewPane.tsx` 使用由 `files` 与 `refreshKey` 派生的 `previewIdentity` 标识当前预览；
+  - 只有属于当前预览标识的错误才展示，切换版本、生成新版本或手动刷新后旧错误立即失效；同时调用 `onErrorChange(null)` 清除父级“复制错误”状态；
+  - 新版本若再次产生运行时错误，仍会通过相同的 iframe `postMessage` 链路重新显示新错误。
+- 自动化验证：
+  - 先新增两个失败测试：切换到新文件、手动刷新后旧的类名错误仍显示；修复后 `tests/client/preview-pane-error.test.tsx` 3 个测试通过；
+  - `pnpm lint`：通过；
+  - `pnpm typecheck`：通过；
+  - `pnpm test`：32 个测试文件、188 个测试通过；
+  - `pnpm build`：通过；
+  - 生产构建全量 E2E：4 个测试通过（约 3.6 分钟），真实模型生成、继续修改、回退和刷新恢复保持通过。
+- 生产构建浏览器验证（`1280x800`）：
+  - 使用两个固定测试版本：旧版本真实触发 `Cannot read properties of null (reading 'classList')`，错误条数量为 1；
+  - 切换到修复版本后错误条数量为 0，iframe 正文显示“已修复”，且“复制错误”按钮恢复禁用；
+  - [修复后界面 1280×800](screenshots/preview-error-cleared-1280x800.png)。
 - 数据清理：
   - 已删除本次 E2E 创建的 5 个临时访客，级联清理 1 个项目、3 个版本、2 次运行、40 条运行事件和 1 条额度记录；未修改此前已有数据。
 

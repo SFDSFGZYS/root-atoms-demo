@@ -32,13 +32,27 @@ export function PreviewPane({
 }) {
   const { messages } = usePreferences();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  const [runtimeError, setRuntimeError] = useState<string | null>(null);
+  const [runtimeErrorState, setRuntimeErrorState] = useState<{
+    previewIdentity: { files: GeneratedFiles | null; refreshKey: number };
+    message: string;
+  } | null>(null);
 
   const previewDocument = useMemo(
     () => (files ? assembleClientPreview(files) : ""),
     [files]
   );
+  const previewIdentity = useMemo(
+    () => ({ files, refreshKey }),
+    [files, refreshKey]
+  );
+  const runtimeError =
+    runtimeErrorState?.previewIdentity === previewIdentity
+      ? runtimeErrorState.message
+      : null;
 
+  useEffect(() => {
+    onErrorChange(null);
+  }, [previewIdentity, onErrorChange]);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
@@ -53,14 +67,14 @@ export function PreviewPane({
         const message = String(
           event.data.message ?? messages.preview.unknownError
         );
-        setRuntimeError(message);
+        setRuntimeErrorState({ previewIdentity, message });
         onErrorChange(message);
       }
     };
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [messages, onErrorChange]);
+  }, [messages, onErrorChange, previewIdentity]);
 
   if (!files) {
     return (
