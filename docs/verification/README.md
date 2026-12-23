@@ -40,6 +40,7 @@
 | 工作台偏好 2/4：深浅主题切换 | 主题 CSS/Provider/预览错误测试、完整质量门禁、生产构建真实浏览器 | 通过 | 31 个测试文件、182 个测试；深色/浅色刷新保持；[深色界面](screenshots/theme-dark-1280x800.png)、[浅色界面](screenshots/theme-light-1280x800.png) |
 | 工作台偏好 3/4：项目栏收缩与展开 | 侧栏组件测试、完整质量门禁、生产构建真实浏览器 | 通过 | 32 个测试文件、185 个测试；`248px`/`64px` 切换与刷新保持；[收缩态界面](screenshots/sidebar-collapsed-1280x800.png) |
 | 工作台偏好 4/4：端到端持久化与完整验收 | 组合偏好 E2E、完整质量门禁、生产构建浏览器巡检、三组视觉截图 | 通过 | 3 个 Playwright 用例通过；32 个测试文件、185 个测试；[中文深色展开](screenshots/preferences-zh-dark-expanded-1280x800.png)、[英文浅色展开](screenshots/preferences-en-light-expanded-1280x800.png)、[英文浅色收缩](screenshots/preferences-en-light-collapsed-1280x800.png) |
+| 体验修复：可点击控件手型指针 | 计算样式 E2E、生产构建浏览器巡检、完整质量门禁 | 通过 | 12 个启用控件为 `pointer`；3 个禁用控件为 `not-allowed`；4 个全量 E2E 通过；[界面截图](screenshots/cursor-pointer-1280x800.png) |
 
 ## 任务 1：脚手架与工程基线
 
@@ -494,6 +495,32 @@
   - [中文 + 深色 + 展开](screenshots/preferences-zh-dark-expanded-1280x800.png)
   - [英文 + 浅色 + 展开](screenshots/preferences-en-light-expanded-1280x800.png)
   - [英文 + 浅色 + 收缩](screenshots/preferences-en-light-collapsed-1280x800.png)
+
+## 2026-12-23 体验修复：可点击控件使用手型指针
+
+- 需求：
+  - 工作台所有可点击按钮、标签页、示例、项目条目、下拉框及其关联标签使用手型指针；
+  - `docs/PRD.md` 的“10.2 可访问性”已补充对应约束。
+- 实现：
+  - `src/app/globals.css` 在 base layer 为启用的按钮、下拉框、链接、标签页、复选框/单选框、`summary` 与关联 `label` 设置 `cursor: pointer`；
+  - 为禁用按钮、输入、下拉框和带 `aria-disabled="true"` 的控件设置 `cursor: not-allowed`。
+- 自动化验证：
+  - `PLAYWRIGHT_PORT=3103 pnpm test:e2e -- tests/e2e/cursor.spec.ts`：1 个测试通过（7.1 秒）；
+  - 生产构建独立端口运行同一用例：1 个测试通过（4.8 秒）；
+  - `pnpm lint`：通过；
+  - `pnpm typecheck`：通过；
+  - `pnpm test`：32 个测试文件、185 个测试通过；
+  - `pnpm build`：通过；
+  - 生产构建全量 E2E：4 个测试通过（约 1.3 分钟），覆盖鼠标指针、工作台偏好、真实模型主流程和访客隔离。
+- 生产构建浏览器巡检（`1280x800`）：
+  - 当前首屏 12 个启用控件计算样式均为 `cursor: pointer`，包括侧栏操作、示例、标签页、设备宽度、刷新、语言和主题按钮；
+  - 3 个禁用控件（提交需求、复制错误、版本选择）均为 `cursor: not-allowed`；
+  - 版本下拉框启用时，下拉框与其关联标签均为 `cursor: pointer`；禁用时下拉框为 `not-allowed`；
+  - `htmlScrollWidth`、`bodyScrollWidth` 与视口宽度均为 `1280`，无横向溢出；
+  - 控制台错误 0、页面异常 0、失败请求 0；
+  - [界面截图 1280×800](screenshots/cursor-pointer-1280x800.png)。
+- 数据清理：
+  - 已删除本次验证创建的 11 个临时访客，级联清理 1 个项目、3 个版本、2 次运行、40 条运行事件和 1 条额度记录；未修改此前已有数据。
 
 ## 后续约定
 

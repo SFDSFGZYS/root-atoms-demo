@@ -105,6 +105,34 @@ input {
   font: inherit;
 }
 
+@layer base {
+  a[href],
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  input[type="button"]:not(:disabled),
+  input[type="submit"]:not(:disabled),
+  input[type="reset"]:not(:disabled),
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  label:has(select:not(:disabled)),
+  label:has(textarea:not(:disabled)),
+  label:has(input:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  textarea:disabled,
+  input:disabled,
+  [role="button"][aria-disabled="true"],
+  [role="tab"][aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
 button:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
