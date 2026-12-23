@@ -54,6 +54,22 @@ describe("侧栏偏好", () => {
     expect(
       screen.getByRole("button", { name: "新建项目" })
     ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "新建项目" })
+    ).toHaveClass(
+      "border-ember-500",
+      "bg-ember-500",
+      "text-graphite-950",
+      "hover:bg-ember-400",
+      "hover:text-graphite-950"
+    );
+    expect(
+      screen.getByRole("button", { name: "新建项目" })
+    ).not.toHaveClass(
+      "border-transparent",
+      "hover:bg-graphite-800",
+      "hover:text-cream-100"
+    );
     expect(screen.queryByText("项目")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "重命名项目" })

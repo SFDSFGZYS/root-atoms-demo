@@ -60,7 +60,9 @@ export function ProjectSidebar({
         <IconButton
           label={messages.sidebar.newProject}
           onClick={onCreate}
-          className="mb-3 h-9 w-9 border border-ember-500 bg-ember-500 text-graphite-950 hover:bg-ember-400 hover:text-graphite-950"
+          variant="primary"
+          size="lg"
+          className="mb-3"
         >
           <Plus size={16} />
         </IconButton>
